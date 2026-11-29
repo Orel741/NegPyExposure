@@ -36,6 +36,26 @@ def confirm_load_roll(parent, repo, image_count: int, label: str) -> bool:
     return True
 
 
+def ask_dmin_scope(parent) -> Optional[str]:
+    """After a Dmin click in an open roll: "roll" for every frame of the roll, "frame" for this frame only, or None."""
+    box = QMessageBox(parent)
+    box.setIcon(QMessageBox.Icon.Question)
+    box.setWindowTitle(tr("Dmin"))
+    box.setText(tr("Use this Dmin for the whole roll or only for this frame?"))
+    box.setInformativeText(tr("The whole roll gives every frame the same film base and color balance."))
+    roll = box.addButton(tr("Whole Roll"), QMessageBox.ButtonRole.AcceptRole)
+    frame = box.addButton(tr("This Frame Only"), QMessageBox.ButtonRole.AcceptRole)
+    box.addButton(tr("Cancel"), QMessageBox.ButtonRole.RejectRole)
+    box.setDefaultButton(roll)
+    box.exec()
+    clicked = box.clickedButton()
+    if clicked is roll:
+        return "roll"
+    if clicked is frame:
+        return "frame"
+    return None
+
+
 def confirm_unmetered_scan(parent, repo) -> bool:
     """Ask before a scan shoots at the camera's own exposure with no Meter reading and no exposure
     set in NegPy. Skippable via "Do Not Ask Again", persisted."""
