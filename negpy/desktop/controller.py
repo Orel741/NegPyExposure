@@ -735,6 +735,8 @@ class AppController(QObject):
     connection_polled = pyqtSignal(dict)  # {usb_ok, usb_model, light_ok, light_detail}
     poll_light_temp_requested = pyqtSignal(str)  # light port (temp-only poll, runs even mid-live-view)
     light_temp_polled = pyqtSignal(object)  # Scanlight LED temperature °C, or None
+    # The view sets this: asked after a Dmin click in an open roll, it answers "roll", "frame" or None (cancel).
+    dmin_scope_prompt: Optional[Callable[[], Optional[str]]] = None
 
     def __init__(self, session_manager: DesktopSessionManager):
         super().__init__()
@@ -3863,6 +3865,12 @@ class AppController(QObject):
         roll_id = self.state.active_roll_id
         # Metering set to Frame keeps the pick on this frame, like a Shift-click.
         frame_only = bool(QApplication.keyboardModifiers() & Qt.KeyboardModifier.ShiftModifier) or self.roll_card_locked("process")
+        if field == "manual_dmin" and roll_id and not frame_only and self.dmin_scope_prompt is not None:
+            scope = self.dmin_scope_prompt()
+            if scope is None:
+                self.set_active_tool(ToolMode.NONE)
+                return
+            frame_only = scope == "frame"
         if field == "manual_dmin" and roll_id and not frame_only and rolls.set_roll_dmin(self.session.repo, roll_id, picked):
             # The roll's Dmin serves this frame too, so the frame's own pick steps aside.
             self._set_roll_dmin(picked)

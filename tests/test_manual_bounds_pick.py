@@ -251,3 +251,50 @@ def test_a_pick_location_never_reaches_the_thumbnail():
         return thumbnail_fingerprint(c, workspace_color_space="Adobe RGB", input_icc_path=None)
 
     assert fp(cfg) == fp(moved)
+
+
+@pytest.mark.parametrize("answer", ["roll", "frame", None])
+def test_a_pick_in_an_open_roll_asks_for_its_scope(monkeypatch, answer):
+    from unittest.mock import MagicMock
+
+    from PyQt6.QtCore import Qt
+
+    from negpy.desktop import controller as controller_module
+
+    ctrl = _controller()
+    ctrl.state.active_roll_id = "roll-1"
+    ctrl.state.uploaded_files = [{"hash": "a"}]
+    ctrl.state.current_file_hash = "a"
+    ctrl.refresh_thumbnails_for = MagicMock()
+    ctrl.session = MagicMock()
+    ctrl.dmin_scope_prompt = MagicMock(return_value=answer)
+    set_roll_dmin = MagicMock(return_value=True)
+    monkeypatch.setattr(controller_module.rolls, "set_roll_dmin", set_roll_dmin)
+    monkeypatch.setattr(controller_module.rolls, "frame_override_cards", lambda _repo, _rid, _hash: set())
+    monkeypatch.setattr(controller_module.QApplication, "keyboardModifiers", MagicMock(return_value=Qt.KeyboardModifier.NoModifier))
+
+    _click(ctrl, "manual_dmin", (0.9, 0.8, 0.7))
+    proc = ctrl.state.config.process
+    ctrl.dmin_scope_prompt.assert_called_once()
+    assert set_roll_dmin.called == (answer == "roll")
+    assert (proc.manual_dmin is not None) == (answer == "frame")
+
+
+def test_a_shift_click_does_not_ask(monkeypatch):
+    from unittest.mock import MagicMock
+
+    from PyQt6.QtCore import Qt
+
+    from negpy.desktop import controller as controller_module
+
+    ctrl = _controller()
+    ctrl.state.active_roll_id = "roll-1"
+    ctrl.state.current_file_hash = "a"
+    ctrl.session = MagicMock()
+    ctrl.dmin_scope_prompt = MagicMock(return_value="roll")
+    monkeypatch.setattr(controller_module.rolls, "frame_override_cards", lambda _repo, _rid, _hash: set())
+    monkeypatch.setattr(controller_module.QApplication, "keyboardModifiers", MagicMock(return_value=Qt.KeyboardModifier.ShiftModifier))
+
+    _click(ctrl, "manual_dmin", (0.9, 0.8, 0.7))
+    ctrl.dmin_scope_prompt.assert_not_called()
+    assert ctrl.state.config.process.manual_dmin is not None

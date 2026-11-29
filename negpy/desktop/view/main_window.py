@@ -639,7 +639,10 @@ class MainWindow(QMainWindow):
 
     def _connect_signals(self) -> None:
         """Wire controller and view."""
+        from negpy.desktop.view.confirm import ask_dmin_scope
+
         browser = self.file_browser
+        self.controller.dmin_scope_prompt = lambda: ask_dmin_scope(self)
         self.controller.session.canvas_bg_changed.connect(self._sync_strip_handle)
         browser.light_table_opened.connect(lambda: self.set_light_table(False))
         # A canvas tool or peek acts on the photo, so turning one on shows the canvas.

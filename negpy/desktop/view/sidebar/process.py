@@ -220,7 +220,7 @@ class ProcessSidebar(BaseSidebar):
         self.dmin_btn = clearable_tool_toggle(
             "mdi6.circle-outline",
             tr("Dmin: Thinnest Spot"),
-            tr("Dmin: click the film base to set the black point of the whole roll; Shift-click sets it for this frame only."),
+            tr("Dmin: click the film base to set the black point, then choose the whole roll or this frame only."),
             tr("Clear Dmin: forget this frame's Dmin, else the roll's, and measure the black point again."),
         )
         self.dmax_btn = clearable_tool_toggle(
