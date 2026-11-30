@@ -121,6 +121,9 @@ class CollapsibleSection(QWidget):
 
         btn_layout.addStretch()
 
+        # Shown only on hover in a bare card (set_bare).
+        self._bare = False
+        self._hover_buttons: list[QPushButton] = []
         self.info_btn: Optional[QPushButton] = None
         if info:
             # Nested in the header button, like reset_btn: it eats its own clicks, so opening the help
@@ -128,6 +131,7 @@ class CollapsibleSection(QWidget):
             self.info_btn = header_button(_header_icon("fa5s.info-circle"), tr("Open the {title} guide", title=title))
             self.info_btn.clicked.connect(self.info_requested)
             btn_layout.addWidget(self.info_btn)
+            self._hover_buttons.append(self.info_btn)
 
         self.reset_btn = header_button(_header_icon("fa5s.undo"), tr("Reset {title} to defaults", title=title))
         self.reset_btn.setVisible(False)
@@ -167,9 +171,10 @@ class CollapsibleSection(QWidget):
             stacked.addWidget(self.toggle_button)
             # StackAll raises the current widget, which starts as the first one added.
             stacked.setCurrentWidget(self.toggle_button)
-            self.main_layout.addWidget(header_container)
+            self._header_widget: QWidget = header_container
         else:
-            self.main_layout.addWidget(self.toggle_button)
+            self._header_widget = self.toggle_button
+        self.main_layout.addWidget(self._header_widget)
 
         self.content_area = QFrame(self)
         self.content_area.setObjectName("collapsible_content")
@@ -247,6 +252,37 @@ class CollapsibleSection(QWidget):
         if self.collapsible:
             self.toggle_button.setChecked(expanded)
 
+    def set_bare(self, header: bool = True) -> None:
+        """A card that always stays open, with a plain caption: the guide and Apply to Frames
+        buttons show only while the pointer is over the card. header=False hides the header."""
+        self.set_expanded(True)
+        self.collapsible = False
+        self.toggle_button.setCheckable(False)
+        self.toggle_button.setCursor(Qt.CursorShape.ArrowCursor)
+        if self.chevron_label is not None:
+            self.chevron_label.setVisible(False)
+        self._header_widget.setVisible(header)
+        self._bare = True
+        self._set_hover_buttons(False)
+
+    def _set_hover_buttons(self, shown: bool) -> None:
+        for btn in self._hover_buttons:
+            btn.setVisible(shown)
+
+    def enterEvent(self, event) -> None:  # noqa: N802
+        if self._bare:
+            self._set_hover_buttons(True)
+        super().enterEvent(event)
+
+    def leaveEvent(self, event) -> None:  # noqa: N802
+        if self._bare:
+            self._set_hover_buttons(False)
+        super().leaveEvent(event)
+
+    def add_header_widget(self, widget: QWidget) -> None:
+        """A control on the header row, right after the caption's stretch."""
+        self._header_row.insertWidget(self._header_row.indexOf(self.title_label) + 2, widget)
+
     def add_header_toggle(self, icon_name: str, tooltip: str) -> QPushButton:
         btn = header_button(_header_icon(icon_name), tooltip)
         btn.setCheckable(True)
@@ -257,6 +293,8 @@ class CollapsibleSection(QWidget):
         """A one-shot action in the header, the twin of add_header_toggle."""
         btn = header_button(_header_icon(icon_name), tooltip)
         self._header_row.insertWidget(self._header_row.count() - 1, btn)
+        self._hover_buttons.append(btn)
+        btn.setVisible(not self._bare)
         return btn
 
     def set_scope_buttons(

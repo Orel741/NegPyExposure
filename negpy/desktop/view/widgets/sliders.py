@@ -405,7 +405,7 @@ class CompactSlider(BaseSlider):
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(THEME.space_xs, 0, THEME.space_xs, 0)
-        layout.setSpacing(THEME.space_xs)
+        layout.setSpacing(0)
 
         self.label = QLabel(tr(label))
         self.label.setStyleSheet(slider_label_qss(self._label_color))

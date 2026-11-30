@@ -14,6 +14,18 @@ UI_STACK = ("Inter", "Segoe UI", "Roboto", "Arial")
 MONO_STACK = ("Consolas", "SF Mono", "Menlo", "DejaVu Sans Mono", "Courier New")
 
 
+def register_bundled_fonts() -> None:
+    """Add the shipped Inter faces, so the UI font is the same on every OS. Call before the stylesheet loads."""
+    import glob
+    import os
+
+    from negpy.kernel.system.paths import get_resource_path
+
+    for path in sorted(glob.glob(os.path.join(get_resource_path("media/fonts"), "*.ttf"))):
+        QFontDatabase.addApplicationFont(path)
+    _resolve.cache_clear()
+
+
 @lru_cache(maxsize=None)
 def _resolve(stack: tuple[str, ...], fallback: QFontDatabase.SystemFont) -> str:
     installed = set(QFontDatabase.families())

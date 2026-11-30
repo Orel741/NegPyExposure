@@ -41,7 +41,7 @@ class BaseSidebar(QWidget):
         """Sets up the default QVBoxLayout."""
         self.layout = QVBoxLayout(self)
         self.layout.setContentsMargins(self.SIDE_MARGIN, 0, self.SIDE_MARGIN, 5)
-        self.layout.setSpacing(THEME.space_lg)
+        self.layout.setSpacing(THEME.space_md)
 
     def _init_ui(self) -> None:
         """Override to add widgets to self.layout."""

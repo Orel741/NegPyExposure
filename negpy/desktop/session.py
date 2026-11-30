@@ -554,7 +554,7 @@ class AssetListModel(QAbstractListModel):
         self._filter_regex: bool = False
         self._filter_pattern: Optional[re.Pattern] = None
         self._filter_terms: list = []
-        self._sheet_filter: str = "all"  # "all" | "keepers" | "unrejected" | "unmarked"
+        self._sheet_filter: str = "all"  # "all" | "keepers" | "unrejected" | "unmarked" | "rejected"
         self._semantic_query: Optional[np.ndarray] = None
         self._sorted_indices: list[int] = []
         # Each display row's stable identity as of the last rebuild — a cache, not a re-derive
@@ -575,6 +575,8 @@ class AssetListModel(QAbstractListModel):
             indices = [i for i in indices if not files[i].get("excluded")]
         elif self._sheet_filter == "unmarked":
             indices = [i for i in indices if not files[i].get("keeper") and not files[i].get("excluded")]
+        elif self._sheet_filter == "rejected":
+            indices = [i for i in indices if files[i].get("excluded")]
 
         if self._semantic_query is not None:
             self._sorted_indices = self._rank_by_similarity(indices, files)
@@ -653,7 +655,7 @@ class AssetListModel(QAbstractListModel):
         return self._semantic_query is not None
 
     def set_sheet_filter(self, mode: str) -> None:
-        if mode not in ("all", "keepers", "unrejected", "unmarked"):
+        if mode not in ("all", "keepers", "unrejected", "unmarked", "rejected"):
             mode = "all"
         self._sheet_filter = mode
         self._apply_reindex()

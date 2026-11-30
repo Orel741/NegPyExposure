@@ -1,13 +1,21 @@
 from negpy.kernel.system.i18n import tr
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QDialog, QHBoxLayout, QLabel, QVBoxLayout
+from PyQt6.QtWidgets import QDialog, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 from negpy.desktop.auto_sliders import grade_softest_reached, shown_values
 from negpy.desktop.view.confirm import warn_targets_affect_unbaked
 from negpy.desktop.view.shortcut_registry import tooltip_with_shortcut
 from negpy.desktop.view.sidebar.base import BaseSidebar, SliderPage
-from negpy.desktop.view.styles.templates import ICON_BUTTON_WIDTH, TEST_STRIP_SWEEP, field_row, gradient_icon, hint_label, wrap_tooltip
+from negpy.desktop.view.styles.templates import (
+    FIELD_LABEL_WIDTH,
+    ICON_BUTTON_WIDTH,
+    TEST_STRIP_SWEEP,
+    field_label_qss,
+    gradient_icon,
+    hint_label,
+    wrap_tooltip,
+)
 from negpy.desktop.view.styles.theme import THEME
 from negpy.desktop.view.widgets.segmented_choice import SegmentedChoice, ToggleMenuButton
 from negpy.desktop.view.widgets.collapsible import hidden_by_gating
@@ -182,8 +190,18 @@ class ToneSidebar(BaseSidebar):
             tr("The starting look: how deep the blacks, how bright the whites and how light the midtones are."),
             list(TONE_PROFILES),
         )
-        self.tone_profile_row = field_row(tr("Tone profile"), self.tone_profile_combo)
-        self.layout.addLayout(self.tone_profile_row)
+        # The Tone card puts this in its header row (ControlsPanel), beside the card's caption.
+        self.tone_profile_header = QWidget()
+        self.tone_profile_header.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
+        profile_row = QHBoxLayout(self.tone_profile_header)
+        profile_row.setContentsMargins(0, 0, 0, 0)
+        profile_row.setSpacing(THEME.space_md)
+        # A plain label: the page's column alignment widens every field_label.
+        profile_label = QLabel(tr("Profile"))
+        profile_label.setStyleSheet(field_label_qss())
+        profile_row.addWidget(profile_label)
+        self.tone_profile_combo.setFixedWidth(FIELD_LABEL_WIDTH + ICON_BUTTON_WIDTH)
+        profile_row.addWidget(self.tone_profile_combo)
         retire(self, self.auto_btn, self.test_strip_btn)
         # Disabled widgets get no hover, so the reason hangs off the hint under them.
         self.auto_merged_hint = hint_label(tr("Not applied to a merged bracket."))

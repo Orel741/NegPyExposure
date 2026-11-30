@@ -312,6 +312,9 @@ def main() -> None:
         if os.path.exists(icon_path):
             app.setWindowIcon(QIcon(icon_path))
 
+        from negpy.desktop.view.styles.fonts import register_bundled_fonts
+
+        register_bundled_fonts()
         if os.path.exists(get_resource_path("negpy/desktop/view/styles/modern_dark.qss")):
             from negpy.desktop.view.styles.templates import load_stylesheet, themed_palette
 

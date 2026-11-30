@@ -57,7 +57,7 @@ def test_the_tally_counts_what_a_filter_leaves_and_the_button_shows_it_is_on(qap
 
 
 def test_an_unknown_saved_filter_and_sort_fall_back_to_all_and_name(qapp):
-    browser = _browser(qapp, repo=_Repo(sheet_filter="rejected", file_sort_order="size"))
+    browser = _browser(qapp, repo=_Repo(sheet_filter="bogus", file_sort_order="size"))
     assert browser.session.asset_model.sheet_filter == "all"
     assert browser.act_sheet_all.isChecked()
     assert browser.session.asset_model.effective_sort_order == "name"

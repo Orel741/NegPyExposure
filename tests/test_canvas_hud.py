@@ -210,14 +210,11 @@ def test_info_off_shows_nothing():
     assert frame_info(INFO_OFF, _config(), "roll.nef", "4032 x 3024 px", ["Paper"]) == ("", "")
 
 
-def test_info_basic_is_name_size_and_the_brief_recipe():
+def test_info_basic_is_the_name_and_the_place_in_the_roll():
     from negpy.desktop.view.canvas.hud import INFO_BASIC, frame_info
 
     recipe = ["Crystal Archive", "Print Density 1.10", "Grade ISO-R 2"]
-    assert frame_info(INFO_BASIC, _config(), "roll.nef", "4032 x 3024 px", recipe, "3 / 36", "Crystal") == (
-        "roll.nef · 4032 x 3024 px",
-        "Crystal Archive · Print Density 1.10 · Grade ISO-R 2",
-    )
+    assert frame_info(INFO_BASIC, _config(), "roll.nef", "4032 x 3024 px", recipe, "3 / 36", "Crystal") == ("roll.nef", "3 / 36")
 
 
 def test_info_full_adds_gear_proof_and_export():

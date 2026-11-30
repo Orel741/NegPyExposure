@@ -11,6 +11,7 @@ from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDialogButtonBox,
+    QGraphicsDropShadowEffect,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -248,7 +249,7 @@ def clearable_tool_toggle(icon_name: str, label: str, tooltip: str, clear_toolti
     btn.clear_btn = header_button(qta.icon("fa5s.times", color=THEME.text_primary), clear_tooltip)
     btn.clear_btn.setParent(btn)
     btn.clear_btn.hide()
-    _PinRight(btn.clear_btn, inset)
+    btn.clear_pin = _PinRight(btn.clear_btn, inset)
     return btn
 
 
@@ -751,3 +752,12 @@ def glass_card(*items: QWidget, stretch: int = -1, margins: int = THEME.space_xl
     for k, item in enumerate(items):
         layout.addWidget(item, 1 if k == stretch else 0)
     return card
+
+
+def glow(widget: QWidget) -> None:
+    """A soft orange glow under the window's one main action (Export)."""
+    effect = QGraphicsDropShadowEffect(widget)
+    effect.setBlurRadius(24)
+    effect.setOffset(0, 4)
+    effect.setColor(with_alpha(THEME.bg_primary, 90))
+    widget.setGraphicsEffect(effect)

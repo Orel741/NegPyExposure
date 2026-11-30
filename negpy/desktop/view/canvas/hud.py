@@ -55,12 +55,12 @@ def _export_line(export: Any) -> str:
 
 
 def frame_info(level: int, config: Any, filename: str, res: str, recipe: List[str], position: str = "", proof: str = "") -> Tuple[str, str]:
-    """Left and right strip text for an info level: the frame on the left, its print recipe on the right.
-    The caller passes the brief recipe at Basic and the whole one at Full."""
+    """Left and right strip text for an info level. Basic gives the file name and its place in the
+    roll; Full adds the size, film and camera on the left and the print recipe on the right."""
     if level == INFO_OFF or not filename:
         return "", ""
     if level == INFO_BASIC:
-        return " · ".join(s for s in (filename, res) if s), " · ".join(recipe)
+        return filename, position
     meta = config.metadata
     left = " · ".join(s for s in (position, filename, res, _film_line(meta), _camera_line(meta)) if s)
     right = " · ".join(s for s in (*recipe, _export_line(config.export), tr("Proof: {value}", value=proof) if proof else "") if s)
@@ -69,7 +69,7 @@ def frame_info(level: int, config: Any, filename: str, res: str, recipe: List[st
 
 class CanvasHud(QWidget):
     """
-    Opaque strip docked above the canvas: frame info at the sides, the latest message or job
+    Strip above the canvas, on the canvas card: frame info at the sides, the latest message or job
     in the middle, and job progress as a bar along its bottom edge. It hides when it has
     nothing to show, so Frame Info Off gives the canvas its full height at rest.
     """
@@ -233,8 +233,6 @@ class CanvasHud(QWidget):
 
     def paintEvent(self, a0) -> None:
         p = QPainter(self)
-        p.fillRect(self.rect(), QColor(THEME.bg_panel))
-        p.fillRect(0, self.height() - 1, self.width(), 1, QColor(THEME.border_primary))
         if not self._total:
             return
         top = self.height() - _BAR_HEIGHT

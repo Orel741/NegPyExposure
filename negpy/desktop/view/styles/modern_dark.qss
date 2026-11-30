@@ -865,7 +865,7 @@ QLabel#section_title {
     background: transparent;
     color: @text_hint;
     font-size: @font_size_smallpx;
-    font-weight: 500;
+    font-weight: 400;
 }
 
 /* Inside a card, a section is flat: its caption and its controls, with no box of its own. */
@@ -875,10 +875,6 @@ QFrame#glass_card QPushButton#collapsible_header:checked,
 QFrame#glass_card QPushButton#collapsible_header[checkable="false"]:hover {
     background-color: transparent;
     border: none;
-}
-
-QFrame#glass_card QPushButton#collapsible_header:hover QLabel#section_title {
-    color: @text_secondary;
 }
 
 QFrame#glass_card QFrame#collapsible_content {
@@ -905,13 +901,25 @@ QPushButton[bar="true"]:hover {
 }
 
 QPushButton[bar="true"][primary="true"] {
-    background-color: @bg_primary;
-    border: 1px solid @border_checked_hover;
+    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 @bg_primary_hover, stop:1 @bg_primary);
+    border: 1px solid @bg_primary_hover;
     color: @text_on_primary;
+    font-weight: 600;
 }
 
 QPushButton[bar="true"][primary="true"]:hover {
     background-color: @bg_primary_hover;
+}
+
+/* The one step of a bar that carries a look to other frames (Sync). */
+QPushButton[bar="true"][bar_accent="true"] {
+    background-color: @bar_accent_bg;
+    border: 1px solid @bar_accent_edge;
+    color: @bg_primary_hover;
+}
+
+QPushButton[bar="true"][bar_accent="true"]:hover {
+    background-color: @bar_accent_edge;
 }
 
 /* The canvas bar inside the canvas card: its group tracks float on the card. */
@@ -950,4 +958,28 @@ QLabel#big_readout {
 QLabel#big_readout_unit {
     color: @text_hint;
     font-size: @font_size_basepx;
+}
+
+QLabel#film_base_title {
+    color: @text_primary;
+    font-size: @font_size_basepx;
+    font-weight: 500;
+}
+
+/* The window's top row: the app name, then the open roll. */
+QLabel#title_app {
+    color: @text_primary;
+    font-size: @font_size_basepx;
+    font-weight: 600;
+}
+
+QLabel#title_roll {
+    color: @text_hint;
+    font-size: @font_size_basepx;
+}
+
+QFrame#title_track {
+    background-color: @glass_bg;
+    border: 1px solid @glass_edge;
+    border-radius: 10px;
 }
