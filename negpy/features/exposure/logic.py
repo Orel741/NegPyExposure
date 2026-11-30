@@ -1547,6 +1547,22 @@ def kelvin_to_wb(kelvin: float, magenta: float, yellow: float) -> Tuple[float, f
     return float(m2), float(y2)
 
 
+def wb_to_tint(magenta: float, yellow: float) -> float:
+    """The green-magenta part of (M, Y) that Temperature leaves alone; positive is magenta."""
+    km, ky = _TEMP_K_MAGENTA, _TEMP_K_YELLOW
+    return float((ky * magenta - km * yellow) / math.hypot(km, ky))
+
+
+def tint_to_wb(tint: float, magenta: float, yellow: float) -> Tuple[float, float]:
+    """Sets the tint part of (M, Y) to `tint` and keeps the Temperature part. Clips to slider range."""
+    km, ky = _TEMP_K_MAGENTA, _TEMP_K_YELLOW
+    norm = math.hypot(km, ky)
+    along = (km * magenta + ky * yellow) / norm
+    m2 = min(max((km * along + ky * tint) / norm, -1.0), 1.0)
+    y2 = min(max((ky * along - km * tint) / norm, -1.0), 1.0)
+    return float(m2), float(y2)
+
+
 def calculate_wb_shifts(sampled_rgb: np.ndarray) -> Tuple[float, float]:
     """
     Calculates Magenta and Yellow shifts to neutralize sampled color in positive space.

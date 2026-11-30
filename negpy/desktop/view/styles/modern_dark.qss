@@ -13,13 +13,23 @@ QLabel {
     background: transparent;
 }
 
+/* Inside the main window every plain widget is see-through: the window paints the photo's
+   blurred colors and the glows (MainWindow.paintEvent), and cards and inputs are glass. */
+QMainWindow QWidget {
+    background-color: transparent;
+}
+
+QMainWindow QDialog, QMainWindow QMenu, QMainWindow QMessageBox, QMainWindow QComboBox QAbstractItemView {
+    background-color: @bg_dark;
+}
+
 QDockWidget {
     titlebar-close-icon: none;
     titlebar-normal-icon: none;
     background-color: @bg_dark;
     border: 1px solid @border_primary;
     margin: 8px;
-    border-radius: 4px;
+    border-radius: 8px;
 }
 
 QDockWidget::title {
@@ -34,7 +44,7 @@ QPushButton {
     background-color: @bg_input;
     color: @text_primary;
     border: 1px solid @border_primary;
-    border-radius: 4px;
+    border-radius: 8px;
     padding: 6px 12px;
 }
 
@@ -84,9 +94,9 @@ QPushButton[checkable="true"]:flat:hover:!checked {
    reads "Stop" and takes the chip of a toggle that is on; a click turns it off. */
 QPushButton#scan_btn {
     background-color: @bg_primary;
-    color: @text_on_accent;
+    color: @text_on_primary;
     border: 1px solid @border_checked_hover;
-    border-radius: 4px;
+    border-radius: 8px;
     font-weight: 600;
 }
 
@@ -120,7 +130,7 @@ QPushButton#scan_btn[scanning="true"]:hover {
 QToolButton {
     background-color: transparent;
     border: 1px solid transparent;
-    border-radius: 4px;
+    border-radius: 8px;
     padding: 4px;
 }
 
@@ -148,7 +158,7 @@ QSlider::groove:horizontal {
     height: 4px;
     background: @border_primary;
     margin: 0;
-    border-radius: 2px;
+    border-radius: 4px;
 }
 
 QSlider#neutral_slider::groove:horizontal,
@@ -168,7 +178,7 @@ QSlider::handle:horizontal {
     width: 12px;
     height: 12px;
     margin: -4px 0;
-    border-radius: 6px;
+    border-radius: 12px;
 }
 
 QSlider::handle:horizontal:hover { background: @text_primary; }
@@ -192,12 +202,12 @@ QSlider#yellow_slider::handle:horizontal:disabled { background: @slider_disabled
 QListView {
     background-color: @bg_dark;
     border: 1px solid @border_primary;
-    border-radius: 4px;
+    border-radius: 8px;
 }
 
 QListView::item {
     border: 1px solid @border_color;
-    border-radius: 4px;
+    border-radius: 8px;
     padding: 5px;
     margin: 4px;
 }
@@ -212,7 +222,7 @@ QComboBox, QLineEdit, QDoubleSpinBox, QSpinBox, QTextEdit {
     background-color: @bg_input;
     color: @text_primary;
     border: 1px solid @border_input;
-    border-radius: 4px;
+    border-radius: 8px;
     padding: 4px;
 }
 
@@ -260,7 +270,7 @@ QComboBox QLineEdit, QComboBox QLineEdit:focus {
 QComboBox QAbstractItemView {
     background-color: @bg_header;
     border: 1px solid @border_color;
-    border-radius: 4px;
+    border-radius: 8px;
     padding: 4px;
     outline: none;
     selection-background-color: @bg_menu_selected;
@@ -271,7 +281,7 @@ QComboBox QAbstractItemView::item {
     background-color: transparent;
     color: @text_primary;
     border: none;
-    border-radius: 3px;
+    border-radius: 6px;
     padding: 5px 12px;
     margin: 0;
 }
@@ -294,13 +304,13 @@ QProgressBar {
     background-color: @bg_input;
     color: @text_primary;
     text-align: center;
-    border-radius: 4px;
+    border-radius: 8px;
 }
 
 QProgressBar::chunk {
     background-color: @bg_checked_hover;
     border: 1px solid @border_checked_hover;
-    border-radius: 3px;
+    border-radius: 6px;
 }
 
 QScrollArea {
@@ -318,7 +328,7 @@ QScrollBar:vertical {
 QScrollBar::handle:vertical {
     background: @border_color;
     min-height: 20px;
-    border-radius: 5px;
+    border-radius: 10px;
 }
 
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
@@ -335,7 +345,7 @@ QScrollBar:horizontal {
 QScrollBar::handle:horizontal {
     background: @border_color;
     min-width: 20px;
-    border-radius: 5px;
+    border-radius: 10px;
 }
 
 QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
@@ -349,7 +359,7 @@ QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
 QMenu {
     background-color: @bg_header;
     border: 1px solid @border_color;
-    border-radius: 4px;
+    border-radius: 8px;
     padding: 4px;
 }
 
@@ -358,7 +368,7 @@ QMenu::item {
     color: @text_primary;
     border: 1px solid transparent;
     padding: 4px 23px 4px 11px;
-    border-radius: 3px;
+    border-radius: 6px;
 }
 
 QMenu::item:selected {
@@ -393,7 +403,7 @@ QToolTip {
     background-color: @bg_header;
     color: @text_primary;
     border: 1px solid @border_color;
-    border-radius: 4px;
+    border-radius: 8px;
     padding: 4px 6px;
 }
 
@@ -458,7 +468,7 @@ QPushButton#collapsible_reset_btn {
 }
 QPushButton#collapsible_reset_btn:hover {
     background: @bg_selected;
-    border-radius: 3px;
+    border-radius: 6px;
 }
 QPushButton#collapsible_reset_btn::menu-indicator,
 QPushButton#icon_menu_btn::menu-indicator {
@@ -540,7 +550,7 @@ QFrame#shortcut_editor_row {
 QFrame#shortcut_editor_row[highlighted="true"], QFrame#reveal_flash {
     background-color: @surface_reveal_flash;
     border: 1px solid @border_checked_hover;
-    border-radius: 4px;
+    border-radius: 8px;
 }
 
 /* Primary action (Export in the Export panel): a dark red fill with a dim edge, so it reads
@@ -548,7 +558,7 @@ QFrame#shortcut_editor_row[highlighted="true"], QFrame#reveal_flash {
 QPushButton[primary="true"], QToolButton[primary="true"] {
     background-color: @bg_primary;
     border: 1px solid @border_checked_hover;
-    color: @text_on_accent;
+    color: @text_on_primary;
     font-weight: 600;
 }
 
@@ -621,14 +631,14 @@ QPushButton#collapsible_header[bar="true"], QPushButton#collapsible_header[bar="
 QFrame#header_track {
     background-color: @bg_input;
     border: 1px solid @border_primary;
-    border-radius: 4px;
+    border-radius: 8px;
 }
 
 /* A tab header toggle that is on takes the chip of a chosen item. */
 QFrame#header_track QPushButton#collapsible_reset_btn:checked {
     background-color: @bg_checked;
     border: 1px solid @border_checked;
-    border-radius: 3px;
+    border-radius: 6px;
 }
 
 QFrame#header_track QPushButton#collapsible_reset_btn:checked:hover {
@@ -664,7 +674,7 @@ QListWidget#preset_list {
 QListWidget#preset_list::item {
     padding: 7px;
     border: 1px solid transparent;
-    border-radius: 4px;
+    border-radius: 8px;
     color: @text_primary;
 }
 
@@ -683,7 +693,7 @@ QListWidget#preset_list::item:selected {
 QWidget#gear_combo {
     background-color: @bg_input;
     border: 1px solid @border_primary;
-    border-radius: 4px;
+    border-radius: 8px;
 }
 
 QWidget#gear_combo[focused="true"] {
@@ -707,7 +717,7 @@ QAbstractItemView#shortcut_editor_search_popup {
     background: @bg_header;
     color: @text_primary;
     border: 1px solid @border_color;
-    border-radius: 4px;
+    border-radius: 8px;
     padding: 4px;
     outline: 0;
 }
@@ -716,7 +726,7 @@ QAbstractItemView#gear_combo_popup::item,
 QAbstractItemView#shortcut_editor_search_popup::item {
     background: transparent;
     border: none;
-    border-radius: 3px;
+    border-radius: 6px;
     padding: 5px 12px;
 }
 
@@ -766,7 +776,7 @@ QToolButton#split_menu_btn::menu-arrow {
 QCheckBox#box_toggle {
     background-color: @bg_input;
     border: 1px solid @border_primary;
-    border-radius: 4px;
+    border-radius: 8px;
     padding: 0px 12px;
     spacing: 0px;
 }

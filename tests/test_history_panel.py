@@ -26,16 +26,16 @@ class TestHistoryStepLabel(unittest.TestCase):
         self.assertEqual(history_step_label(WorkspaceConfig(), _exposure_variant()), ("Tone", "Auto Density"))
 
     def test_controls_in_one_card_are_listed_after_it(self):
-        self.assertEqual(history_step_label(WorkspaceConfig(), _exposure(wb_magenta=0.1, wb_yellow=0.1)), ("Filtration", "Magenta, Yellow"))
+        self.assertEqual(history_step_label(WorkspaceConfig(), _exposure(wb_magenta=0.1, wb_yellow=0.1)), ("Color", "Magenta, Yellow"))
 
     def test_more_than_two_are_counted(self):
         label = history_step_label(WorkspaceConfig(), _exposure(wb_cyan=0.1, wb_magenta=0.1, wb_yellow=0.1))
-        self.assertEqual(label, ("Filtration", "Cyan, Magenta +1"))
+        self.assertEqual(label, ("Color", "Cyan, Magenta +1"))
 
     def test_steps_across_cards_name_the_cards(self):
         prev = WorkspaceConfig()
         cfg = replace(_exposure(wb_magenta=0.1), lab=replace(prev.lab, sharpen=prev.lab.sharpen + 0.5))
-        self.assertEqual(history_step_label(prev, cfg), ("Filtration, Lab", ""))
+        self.assertEqual(history_step_label(prev, cfg), ("Color, Detail", ""))
 
     def test_a_change_no_catalog_row_lists_names_its_card(self):
         prev = WorkspaceConfig()
@@ -45,7 +45,7 @@ class TestHistoryStepLabel(unittest.TestCase):
     def test_bounds_a_render_measured_are_not_a_change(self):
         prev = WorkspaceConfig()
         cfg = replace(_exposure(wb_magenta=0.1), process=replace(prev.process, local_floors=(0.1, 0.1, 0.1), meter_key="k"))
-        self.assertEqual(history_step_label(prev, cfg), ("Filtration", "Magenta"))
+        self.assertEqual(history_step_label(prev, cfg), ("Color", "Magenta"))
 
     def test_unchanged_marker(self):
         cfg = WorkspaceConfig()
@@ -126,7 +126,7 @@ if __name__ == "__main__":
 _ROWS = [
     {"index": 0, "name": "As opened", "detail": "", "is_current": False, "undone": False},
     {"index": 1, "name": "Tone", "detail": "Print Density", "is_current": True, "undone": False},
-    {"index": 2, "name": "Filtration", "detail": "", "is_current": False, "undone": True},
+    {"index": 2, "name": "Color", "detail": "", "is_current": False, "undone": True},
 ]
 
 
@@ -151,7 +151,7 @@ def test_rows_mark_the_current_and_the_undone_steps_newest_first(qapp):
 
     _controller, panel = _history_panel()
     rows = [(panel.list.item(i).text(), panel.list.item(i).data(_TAG_ROLE)) for i in range(panel.list.count())]
-    assert rows == [("Filtration", "undone"), ("Tone", "now"), ("As opened", "")]
+    assert rows == [("Color", "undone"), ("Tone", "now"), ("As opened", "")]
     assert panel.undo_btn.isEnabled() and panel.redo_btn.isEnabled()
 
 

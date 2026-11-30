@@ -51,6 +51,13 @@ Ein einfaches Wort passt auf den Dateinamen. Begriffe der Form `field:value` pas
 
 Begriffe lassen sich kombinieren: `film:portra iso:>=400 -rejected:`. Metadaten-Begriffe passen nur auf Bilder, deren Metadaten du ausgefüllt hast. **Suche nach Bedeutung** (aktiviere sie unter Einstellungen → Leistung) findet Bilder über eine Beschreibung, zum Beispiel "ein Hund am Strand".
 
+<!-- panel:histogram src:4472ed30 -->
+### Histogramm
+
+Die roten, grünen und blauen Töne des Bildes, von Schwarz links bis Weiß rechts.
+
+*   **Histogramm**: Eine Spitze am linken Rand zeigt Schatten, die rein schwarz sind. Eine Spitze am rechten Rand zeigt Lichter, die rein weiß sind.
+
 <!-- panel:analysis src:19903f64 -->
 ## 3. Analyse-Anzeige
 
@@ -106,33 +113,35 @@ Wähle den Teil des Bildes, der bleibt, von Hand oder mit dem Auto-Zuschnitt.
 
 Der Auto-Zuschnitt braucht die Scannerlichtquelle oder den Halter als hellsten Teil des Scans. Er lässt ein Bild unverändert, wenn das Bild so hell ist wie die Lichtquelle oder das nächste Bild einen großen Teil einer Seite füllt. Schneide ein solches Bild von Hand zu oder nutze **Filmrand** und schneide nach innen.
 
-<!-- panel:geometry src:913e25e7 -->
+<!-- panel:geometry src:15b4f44a -->
 ### 4.2 Geraderichten
 
 Drehe das Bild und richte es gerade aus.
 
 *   **Drehen** und **Spiegeln**: drehen das Bild um eine Vierteldrehung oder spiegeln es. Die Werkzeugleiste hat dieselben Schaltflächen.
 *   **Ausrichten**: Zeichne eine Linie entlang des Horizonts oder einer senkrechten Kante. Das Bild dreht sich, bis die Linie gerade ist.
-*   **An Film ausrichten** (auch in der Leiste des Tabs Geometrie): richtet das Bild an den Kanten des Films aus. Der Bildinhalt zählt dabei nicht. Ein schief fotografiertes Bild bleibt also schief.
 *   **Feindrehung**: dreht das Bild in kleinen Schritten. Positiv ist im Uhrzeigersinn.
-*   **Neigung** und **Schwenkung** (Falte): richten ein Gebäude aus, das von unten fotografiert wurde (Neigung), oder eine Wand, die von der Seite fotografiert wurde (Schwenkung). **Linien zeichnen** setzt beide aus Linien entlang der vier Filmkanten.
-*   **Leere Ecken zuschneiden**: schneidet die leeren Ecken ab, die Drehung, Neigung und Schwenkung hinterlassen.
+*   **Leere Ecken zuschneiden**: schneidet die leeren Ecken ab, die eine Drehung hinterlässt.
 
-Schneide vor einer starken Neigung oder Schwenkung zu. Sonst kann der Filmrand ins Bild kommen und den Abzug abdunkeln. Objektivverzeichnung korrigierst du unter **Optik** ([§10.3](#103-optics)).
+<!-- panel:film_base src:f51cdd4a -->
+### 5.0  Filmbasis
 
-<!-- panel:color src:23d03265 -->
-### 5.1 Filterung: Farbabgleich
+Der erste Schritt jeder Bearbeitung. Der klare Film zwischen zwei Bildern setzt den Schwarzpunkt und den Farbabgleich.
 
-Korrigiert die Farbe des Abzugs, wie die Farbfilter eines Vergrößerers in der Dunkelkammer. **Global / Schatten / Lichter** wendet die Farbregler auf das ganze Bild an oder vor allem auf seine dunklen oder hellen Teile.
+*   **Filmrand messen**: Klicke darauf, dann auf den klaren Filmrand im Bild. NegPy fragt, ob der Rand für die ganze Rolle oder nur für dieses Bild gilt. **Ganze Rolle** gibt jedem Bild der Rolle dieselbe Basis. Das × löscht sie, und NegPy misst das Bild neu.
 
-*   **WB wählen**: Klicke im Bild auf etwas, das grau sein soll. NegPy korrigiert die Farbe so, dass es grau wird.
+<!-- panel:color src:303cb3d0 -->
+### 5.1 Farbe
+
+Korrigiert die Farbe des Bildes.
+
 *   **Temperatur**: macht das Bild wärmer oder kühler.
-*   **Cyan / Magenta / Gelb**: verschieben die Farbe zwischen Cyan und Rot, Magenta und Grün oder Gelb und Blau.
-*   **Ring-around** (`Shift+F`): zeigt das Bild als Raster leicht unterschiedlicher Farben. Klicke auf die Version, die richtig aussieht. `Esc` schließt es.
-*   **Farbstichentfernung**: entfernt einen Farbstich, der in den dunklen und hellen Teilen des Bildes unterschiedlich ist. Der Start liegt bei 0,5 (halb) bei Farbnegativen und bei 0 bei Dias. Blätter, Himmel und Wasser gelten nicht als grau und behalten ihre Farbe.
-*   **Filter**: ein Farbfilter, wie er bei Schwarzweißfilm vor dem Kameraobjektiv sitzt. Er erscheint nur bei einem Farbnegativ oder Farbdia in S/W, und ersetzt die Regler darüber. Jeder Filter dunkelt die Farben ab, die seiner eigenen gegenüberliegen. Gelb #8, Tiefgelb #15, Orange #21 und Rot #25 machen einen blauen Himmel Schritt für Schritt dunkler. Rot macht außerdem Blätter dunkel und Haut blass. Gelbgrün #11 und Grün #58 machen Blätter heller und Haut dunkler. Keiner gibt den Look eines normalen Schwarzweißfilms.
+*   **WB wählen** (die Pipette): Klicke im Bild auf etwas, das grau sein soll. NegPy korrigiert die Farbe so, dass es grau wird.
+*   **Tönung**: verschiebt die Farben nach Grün (negativ) oder nach Magenta (positiv). Die Temperatur ändert sie nicht.
+*   **Sättigung**: wie kräftig die Farben sind. 1 ist unverändert, 0 ist Schwarzweiß.
+*   **Farbstichentfernung**: entfernt einen Farbstich, der in den dunklen und hellen Teilen des Bildes unterschiedlich ist. Der Start liegt bei 0,5. Blätter, Himmel und Wasser gelten nicht als grau und behalten ihre Farbe.
 
-<!-- panel:tone src:c50f5a77 -->
+<!-- panel:tone src:b5067514 -->
 ### 5.2 Tonwerte: Helligkeit und Kontrast
 
 Wie hell oder dunkel das Bild ist und wie viel Kontrast es hat. Jeder Regler beginnt bei 0, und ein Doppelklick setzt ihn zurück.
@@ -143,20 +152,6 @@ Wie hell oder dunkel das Bild ist und wie viel Kontrast es hat. Jeder Regler beg
 *   **Kontrast**: der Unterschied zwischen dunklen und hellen Tönen. Höher gibt mehr Kontrast.
 *   **Lichter** / **Tiefen**: hellen nur die Lichter oder nur die Schatten auf (positiv) oder dunkeln sie ab (negativ).
 *   **Weiß** / **Schwarz**: verschieben den Weißpunkt oder den Schwarzpunkt. Positives Weiß hellt die hellsten Töne auf. Negatives Schwarz vertieft die dunkelsten Töne.
-*   **Auto** (der Zauberstab, auch in der Leiste des Tabs Belichtung): **Auto-Dichte** und **Auto-Gradation** stellen Helligkeit und Kontrast für jedes Bild ein. Beide sind zuerst aus. Die Regler passen dann von den automatischen Werten aus an. Ein Rechtsklick auf den Zauberstab schaltet beide ein oder aus. Das Auto-Menü enthält außerdem:
-    *   **Zielwerte festlegen…**: die Helligkeit und den Kontrast, die Auto anstrebt.
-    *   **Auto-Dichte/Gradation fixieren**: behält die automatischen Werte dieses Bildes und schaltet Auto dafür aus.
-    *   **Schwarz halten**: Wenn du die Schatten aufhellst, bleiben die tiefsten Schwarztöne schwarz.
-*   **Probestreifen** (`Shift+T`): ein Raster von Versionen mit unterschiedlicher Helligkeit und unterschiedlichem Kontrast. Klicke auf die, die dir gefällt. `Esc` schließt es.
-*   **Erweitert** (Falte): die Dunkelkammer-Regler.
-    *   **Abzugsdichte**: die Belichtungszeit unter dem Vergrößerer. Niedriger ist heller.
-    *   **Global / R / G / B**: R, G oder B wendet die Gradationen nur auf eine Farbe an, für einen Farbstich, der in Schatten und Lichtern unterschiedlich ist.
-    *   **Schattengradation** / **Lichtergradation**: Kontrast nur in den Schatten oder nur in den Lichtern.
-    *   **Vorbelichtung**: bringt Details in den hellsten Bereichen zurück.
-    *   **Diffusion**: ein weiches Glühen. Dunkle Bereiche breiten sich in helle aus.
-    *   **Kontrastmaske**: öffnet große dunkle Bereiche, hält große helle zurück und erhält feine Details.
-
-**Weißpunkt** und **Schwarzpunkt** findest du auf der Karte **Messung** im Tab Rolle ([§10.6](#106-metering-negative--positive)).
 
 <!-- panel:paper src:68d214d6 -->
 ### 5.3 Papierverhalten: das Papier
@@ -191,19 +186,14 @@ Zeichne eine Form. Nur dieser Bereich wird dann heller (Abwedeln) oder dunkler (
 
 **Abzugsnotizen** (`Shift+N`) markieren die Masken mit ihren Nummern und Werten im Bild, wie Notizen eines Druckers im Labor.
 
-<!-- panel:lab src:e8e4a89c -->
-### 6.1 Lab: Farbe und Detail
+<!-- panel:lab src:a60b94ea -->
+### 6.1 Details
 
-Die Anpassungen, die ein Lab-Scanner nach dem Abzug vornimmt.
+Schärfe und Farbrauschen.
 
-*   **Chroma**: Farbstärke. 1 ist unverändert, 0 ist Schwarzweiß.
-*   **Hautschutz**: verhindert, dass Hauttöne zu farbstark werden.
-*   **Chroma-Entrauschen**: entfernt farbige Punkte. Das Filmkorn bleibt. Bei Farbfilm ist es auf 2,5 eingeschaltet.
-*   **Schärfen**: schärft Details ohne farbige Kanten. Die Falte enthält **Methode** (Unsharp Mask macht Kanten klarer, Dekonvolution macht die Unschärfe des Scanners rückgängig), **Radius** (die Größe des Details in exportierten Pixeln; beurteile ihn in der **Exportgröße** oder mit der **Kornschärfe-Lupe**) und **Maskierung** (schärft nur Kanten, damit Himmel und Haut glatt bleiben).
-*   **Auto-Maskierung** (der Zauberstab neben Methode, auch in der Kopfzeile des Tabs): stellt die Maskierung aus dem Korn jedes Bildes ein. Die Maskierung zeigt den verwendeten Wert, und ein Ziehen verschiebt ihn von dort nach oben oder unten. Ein Export misst das Korn in seiner eigenen Größe neu.
-*   **CLAHE**: lokaler Kontrast, um Details hervorzuheben. Hohe Werte können unnatürlich wirken.
-*   **Glühen** (Falte Effekte): ein weiches Glühen um helle Bereiche, wie der Weichzeichner eines Minilab-Scanners.
-*   **Lichthof** (Falte Effekte): ein rotes Glühen um helle Bereiche, wie es manche Filme zeigen.
+*   **Schärfen**: schärft Details ohne farbige Kanten. Die Falte enthält **Methode** (Unscharf maskieren macht Kanten knackiger; Dekonvolution hebt die Unschärfe des Scanners auf), **Radius** (die Größe der Details, in exportierten Pixeln) und **Maskierung** (nur Kanten schärfen, damit Himmel und Haut glatt bleiben).
+*   **Auto-Maskierung** (der Zauberstab neben Methode): setzt die Maskierung aus dem Korn jedes Bildes. Die Maskierung zeigt den verwendeten Wert, und Ziehen verschiebt ihn von dort.
+*   **Farbrauschen entfernen**: entfernt farbiges Korn und Farbrauschen. Details bleiben. Der Start liegt bei 2,5.
 
 <!-- panel:altproc src:1b810792 -->
 ### 6.2 Alternative Verfahren
@@ -269,14 +259,14 @@ Entfernt Staub, Haare und Kratzer. Jede Reparatur wird aus dem sauberen Film dar
 *   **Klonen**: kopiert Film aus einem anderen Bereich über einen Defekt, den Heilen nicht beheben kann. Der erste Klick (oder `Alt`-Klick) wählt die Quelle, danach malst du. **Quelle setzen** wählt eine neue. **Ton anpassen** übernimmt Helligkeit und Farbe um den Defekt. **Stärke** legt fest, wie stark er deckt, **Kantenweichheit**, wie weich seine Kante ist.
 *   **Letzte rückgängig** und **Alle entfernen** entfernen manuelle Reparaturen. Klicke mit der rechten Maustaste auf eine im Bild, um sie zu löschen.
 
-<!-- panel:finish src:0e98fdde -->
-### 7.2 Finish: Vignette, Bildbühne, Rand
+<!-- panel:finish src:fd647132 -->
+### 7.2 Rand
 
-Wie der Abzug präsentiert wird. Die übrigen Regler jedes Effekts erscheinen, sobald sein erster Regler nicht 0 ist.
+Ein Passepartout um den Abzug, im Exportfenster. Die anderen Regler erscheinen, sobald Breite nicht 0 ist.
 
-*   **Vignette**: **Nachbelichten** dunkelt die Ränder ab (positiv) oder hellt sie auf (negativ). **Größe** legt fest, wie weit sie reicht. **Rundung** reicht von rund (0) bis zur Form des Abzugs (1).
-*   **Ausgefeilte Bildbühne**: **Breite** zeichnet einen rauen schwarzen Rahmen um das Bild, wie eine im Labor breiter gefeilte Negativbühne. **Rauheit**, **Streulicht** (ein graues Glühen außerhalb des Rahmens) und **Ecken** formen ihn.
-*   **Rand**: **Breite** legt ein Passepartout um den Abzug. **Unteres Gewicht** macht den unteren Rand breiter, wie bei einem Bilderrahmen. **Farbe**: **Papierweiß** passt zum Papier, **Benutzerdefiniert** nutzt eine Farbe, die du wählst.
+*   **Breite**: legt ein Passepartout um den Abzug.
+*   **Gewichtung unten**: macht den unteren Rand breiter, wie bei einem Passepartout.
+*   **Farbe**: **Papierweiß** passt zum Papier, **Benutzerdefiniert** nutzt eine Farbe, die du wählst.
 
 <!-- panel:leak src:60285833 -->
 ### 7.3 Lichteinfall
