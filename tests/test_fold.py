@@ -39,7 +39,7 @@ def test_a_rail_starts_folded_and_its_button_sits_in_the_parent_row():
     section.show()
 
     assert not fold.is_open() and not shadows.isVisible()
-    assert QWidget.layout(grade).indexOf(fold.button) == 0
+    assert grade.head.indexOf(fold.button) == 0
 
 
 def test_the_state_left_is_saved_and_comes_back():
@@ -80,13 +80,15 @@ def test_folded_is_not_gated_but_a_hidden_rail_is():
     assert not fold.button.isHidden()
 
 
-def test_the_parent_label_gives_the_gutter_up_so_the_tracks_line_up():
+def test_the_parent_and_its_rail_tracks_end_at_one_x():
     repo, _ = _repo()
-    section, grade, shadows, _fold = _grade_card(repo)
+    section, grade, shadows, fold = _grade_card(repo)
+    fold.set_open(True)
     section.resize(480, 300)
     section.show()
 
-    assert grade.label.minimumWidth() + FoldButton.GUTTER + THEME.space_md == shadows.label.minimumWidth() + 8
+    tracks = [s.slider.mapTo(section, s.slider.rect().topRight()).x() for s in (grade, shadows)]
+    assert abs(tracks[0] - tracks[1]) <= THEME.space_xs
 
 
 def test_a_field_row_opens_with_the_chevron_and_stays_aligned():

@@ -362,7 +362,7 @@ def test_each_strip_frame_is_as_wide_as_its_upright_picture(browser, qapp):
     assert landscape.width() == round(picture * 1.5) + _FilmDelegate._BORDER
     assert portrait.width() == round(picture / 1.5) + _FilmDelegate._BORDER
     assert portrait.left() == landscape.right() + 1
-    assert strip.STRIP_GAP == 2 * THEME.space_xl and strip.viewport().geometry().top() == 0
+    assert strip.STRIP_GAP == 2 * THEME.space_md and strip.viewport().geometry().top() == 0
     browser.hide()
 
 
