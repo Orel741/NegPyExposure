@@ -28,7 +28,7 @@ _RESET_HINT = f'<div style="color:{THEME.text_secondary};">{tr("Double-click to 
 HANDLE_SIZE = 16
 TRACK_HEIGHT = 3
 # The label and value row over the track.
-VALUE_HEIGHT = 18
+VALUE_HEIGHT = 16
 
 # Quiet period after the last slider step before a render is asked for.
 _EMIT_INTERVAL_MS = 33
@@ -405,7 +405,7 @@ class CompactSlider(BaseSlider):
         self._label_color = color if color else THEME.text_secondary
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(THEME.space_xs, 0, THEME.space_xs, 0)
+        layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
 
         self.label = QLabel(tr(label))
@@ -454,7 +454,7 @@ class CompactSlider(BaseSlider):
         head.addWidget(self.spin)
         layout.addLayout(head)
         self.spin.setFixedHeight(VALUE_HEIGHT)
-        self.slider.setFixedHeight(HANDLE_SIZE + 2)
+        self.slider.setFixedHeight(HANDLE_SIZE)
         layout.addWidget(self.slider)
 
     def setToolTip(self, text: str) -> None:

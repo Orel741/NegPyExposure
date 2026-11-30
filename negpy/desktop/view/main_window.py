@@ -344,7 +344,7 @@ class MainWindow(QMainWindow):
         self.strip_pane = glass_card(self.file_browser, stretch=0, margins=THEME.space_md, spacing=0)
         self.strip_splitter = QSplitter(Qt.Orientation.Vertical)
         self.strip_splitter.setObjectName("strip_splitter")
-        self._strip_handle_width = THEME.space_xl
+        self._strip_handle_width = THEME.space_2xl
         self._sync_strip_handle()
         self.strip_splitter.addWidget(self.canvas_card)
         self.strip_splitter.addWidget(self.strip_pane)
@@ -381,7 +381,7 @@ class MainWindow(QMainWindow):
         )
         body = QHBoxLayout()
         body.setContentsMargins(0, 0, 0, 0)
-        body.setSpacing(THEME.space_xl)
+        body.setSpacing(THEME.space_2xl)
         body.addWidget(self.left_panel)
         body.addWidget(self.strip_splitter, 1)
         self.central_layout.addLayout(body, 1)
@@ -509,7 +509,7 @@ class MainWindow(QMainWindow):
 
     def _sync_strip_handle(self) -> None:
         """The handle is the gap between the canvas card and the strip card, with no grip."""
-        self.strip_splitter.setHandleWidth(THEME.space_xl)
+        self.strip_splitter.setHandleWidth(THEME.space_2xl)
         self.strip_splitter.setStyleSheet("QSplitter#strip_splitter::handle { background: transparent; }")
 
     def _on_strip_splitter_moved(self, *_args) -> None:

@@ -33,8 +33,8 @@ QDockWidget {
 /* The gap between the main window's columns of cards. */
 QMainWindow::separator {
     background: transparent;
-    width: 12px;
-    height: 12px;
+    width: 16px;
+    height: 16px;
 }
 
 QDockWidget::title {
@@ -508,7 +508,7 @@ QToolButton[bar_chip="true"], QToolButton[bar_text="true"] {
     border: 1px solid transparent;
     border-radius: 9px;
     font-size: @font_size_smallpx;
-    padding: 0px 12px;
+    padding: 0px;
 }
 
 QToolButton[bar_chip="true"] {
@@ -518,7 +518,6 @@ QToolButton[bar_chip="true"] {
 
 QToolButton[bar_text="true"] {
     color: @text_secondary;
-    padding: 0px 10px;
 }
 
 QToolButton[bar_chip="true"]:hover, QToolButton[bar_text="true"]:hover {
@@ -890,9 +889,9 @@ QFrame#glass_card[canvas="true"] {
 /* A card title: a quiet caption over its controls. */
 QLabel#section_title {
     background: transparent;
-    color: @text_hint;
-    font-size: @font_size_smallpx;
-    font-weight: 400;
+    color: @text_caption;
+    font-size: @font_size_captionpx;
+    font-weight: 500;
 }
 
 /* Inside a card, a section is flat: its caption and its controls, with no box of its own. */
@@ -984,6 +983,28 @@ QLabel#big_readout {
 QLabel#big_readout_unit {
     color: @text_hint;
     font-size: @font_size_basepx;
+}
+
+QLabel#section_title[plain="true"] {
+    font-weight: 400;
+}
+
+/* The Hot Folder card while it watches: a blue tint. */
+QFrame[film_base="true"][hot_on="true"] {
+    background-color: @hot_folder_bg;
+    border: 1px solid @hot_folder_edge;
+    border-radius: 12px;
+}
+
+QLabel#hot_folder_title {
+    color: @text_primary;
+    font-size: @font_size_smallpx;
+    font-weight: 500;
+}
+
+QLabel#hot_folder_status {
+    color: @text_hint;
+    font-size: @font_size_captionpx;
 }
 
 QLabel#film_base_title {

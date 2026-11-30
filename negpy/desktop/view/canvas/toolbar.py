@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 import qtawesome as qta
 from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, QRectF, QSize, Qt
-from PyQt6.QtGui import QActionGroup, QColor, QCursor, QIcon, QPainter, QPen
+from PyQt6.QtGui import QActionGroup, QColor, QCursor, QFont, QFontMetrics, QIcon, QPainter, QPen
 from PyQt6.QtWidgets import (
     QAbstractButton,
     QFrame,
@@ -369,7 +369,8 @@ class ActionToolbar(QWidget):
         self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         main_layout = QHBoxLayout(self)
         main_layout.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
-        main_layout.setContentsMargins(THEME.space_lg, THEME.space_lg, THEME.space_lg, THEME.space_lg)
+        # The pill's buttons end 23 px over the canvas card's bottom edge, as in the mockup.
+        main_layout.setContentsMargins(THEME.space_lg, THEME.space_lg, THEME.space_lg, THEME.space_2xl - 1)
         main_layout.setSpacing(THEME.space_xs)
 
         self._rows = QWidget()
@@ -894,6 +895,11 @@ class ActionToolbar(QWidget):
         for btn in (self.btn_rot_l, self.btn_rot_r, self.btn_flip_h, self.btn_crop, self.btn_level, self.btn_overflow):
             btn.setIconSize(QSize(LINE_ICON_SIZE, LINE_ICON_SIZE))
             btn.setFixedWidth(ICON_BUTTON_WIDTH)
+        # The text buttons hug their words: 12 px a side on the chip, 10 px on Fit.
+        small = QFont(self.btn_fit.font())
+        small.setPixelSize(THEME.font_size_small)
+        for btn, side in ((self.btn_before_after, THEME.space_xl), (self.btn_fit, THEME.space_lg + 2)):
+            btn.setFixedWidth(QFontMetrics(small).horizontalAdvance(btn.text()) + 2 * side)
         for btn in (
             self.btn_zoom,
             self.btn_tools,

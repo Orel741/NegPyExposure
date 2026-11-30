@@ -741,6 +741,8 @@ def slider_handle_qss(color: str) -> str:
 
 # Every column of the main window ends in a bar of this height: Import and Export, the Film Strip, Copy to Reset.
 BOTTOM_BAR_HEIGHT = 96
+# The buttons on those bars.
+BOTTOM_BAR_BUTTON_HEIGHT = 44
 
 
 def glass_card(*items: QWidget, stretch: int = -1, margins: int = THEME.space_xl, spacing: int = THEME.space_xl) -> QFrame:

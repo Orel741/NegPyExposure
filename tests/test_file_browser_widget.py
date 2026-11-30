@@ -669,7 +669,7 @@ def test_the_film_strip_lies_on_its_glass_card(browser, qapp):
     assert "background-color: transparent" in browser.list_view.styleSheet()
 
 
-def test_the_scroll_bars_sit_on_the_edge_and_the_film_runs_off_the_other_edges(browser, qapp):
+def test_the_table_bar_sits_on_the_edge_and_the_film_fills_the_strip(browser, qapp):
     browser.resize(300, 260)
     browser.show()
     table = browser.light_table_view
@@ -677,11 +677,10 @@ def test_the_scroll_bars_sit_on_the_edge_and_the_film_runs_off_the_other_edges(b
     table.show()
     qapp.processEvents()
 
-    strip, strip_bar = browser.list_view, browser.list_view.horizontalScrollBar()
+    strip = browser.list_view
     strip_vp = strip.viewport().geometry()
-    assert strip_bar.mapTo(strip, strip_bar.rect().bottomLeft()).y() == strip.height() - 1
-    assert strip_bar.mapTo(strip, strip_bar.rect().topLeft()).y() == strip_vp.bottom() + 1
-    assert (strip_vp.left(), strip_vp.top(), strip_vp.right()) == (0, 0, strip.width() - 1)
+    assert not strip.horizontalScrollBar().isVisible()
+    assert (strip_vp.left(), strip_vp.top(), strip_vp.right(), strip_vp.bottom()) == (0, 0, strip.width() - 1, strip.height() - 1)
 
     table_bar = table.verticalScrollBar()
     table_vp = table.viewport().geometry()

@@ -171,8 +171,11 @@ class _RollDelegate(QStyledItemDelegate):
         dot = index.data(_DOT_ROLE) or THEME.text_hint
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QColor(dot))
-        p.drawEllipse(QRectF(x, rect.center().y() - 3.5, 7, 7))
-        x += 7 + THEME.space_xl
+        dot_size = THEME.space_lg + 2
+        p.drawEllipse(QRectF(x, rect.center().y() - dot_size / 2, dot_size, dot_size))
+        x += 2 * dot_size
+        # The mockup's row: a medium name over a caption-size stock line, a caption-size count.
+        small.setPixelSize(THEME.font_size_caption)
         count = index.data(_FRAMES_ROLE)
         if count and not index.data(_MISSING_ROLE):
             p.setFont(small)
@@ -182,14 +185,14 @@ class _RollDelegate(QStyledItemDelegate):
             p.drawText(QRect(right - width, rect.top(), width, rect.height()), Qt.AlignmentFlag.AlignVCenter, text)
             right -= width + THEME.space_md
         name_font = QFont(font)
-        name_font.setWeight(QFont.Weight(THEME.weight_medium if is_open else THEME.weight_regular))
+        name_font.setWeight(QFont.Weight(THEME.weight_medium))
         name_metrics, small_metrics = QFontMetrics(name_font), QFontMetrics(small)
         name_line, line = two_line_rects(rect, x, right, name_metrics, small_metrics)
         p.setFont(name_font)
         p.setPen(QColor(THEME.text_primary))
         p.drawText(name_line, Qt.AlignmentFlag.AlignVCenter, name_metrics.elidedText(name, Qt.TextElideMode.ElideRight, right - x))
         p.setFont(small)
-        p.setPen(QColor(THEME.warn_amber if index.data(_MISSING_ROLE) else THEME.text_hint))
+        p.setPen(QColor(THEME.warn_amber if index.data(_MISSING_ROLE) else THEME.text_caption))
         second = index.data(_LINE_ROLE) or detail
         p.drawText(line, Qt.AlignmentFlag.AlignVCenter, small_metrics.elidedText(second, Qt.TextElideMode.ElideRight, line.width()))
         if hover:
@@ -347,6 +350,7 @@ class LibraryTree(QWidget):
         layout.addWidget(self.tree, 1)
 
         self.tally_label = hint_label("")
+        self.show_tally = True
         layout.addWidget(self.tally_label)
 
         # An empty library is told what a roll is, with the import it needs in reach.
@@ -684,7 +688,7 @@ class LibraryTree(QWidget):
             frames = sum(item.data(0, _FRAMES_ROLE) or 0 for item in rolls_)
             text = f"{count_of(total, 'roll')} · {count_of(frames, 'photo')}"
         self.tally_label.setText(text)
-        self.tally_label.setVisible(bool(total))
+        self.tally_label.setVisible(bool(total) and self.show_tally)
 
     def _frame_count(self, roll_id: str, entry: dict) -> int:
         if entry.get("kind") == "folder":

@@ -14,7 +14,7 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtGui import QIcon
 from PyQt6.QtCore import Qt, pyqtSignal
-from negpy.desktop.view.styles.templates import FIELD_LABEL_WIDTH, HEADER_HEIGHT, header_button, tool_toggle
+from negpy.desktop.view.styles.templates import FIELD_LABEL_WIDTH, HEADER_BUTTON_SIZE, HEADER_HEIGHT, header_button, tool_toggle
 from negpy.desktop.view.styles.theme import THEME
 from negpy.desktop.view.widgets.fold import Fold
 from negpy.desktop.view.widgets.sliders import align_slider_columns
@@ -44,6 +44,10 @@ def roll_revert_icon(color: str, cutout: str = THEME.bg_header) -> QIcon:
 
 def _header_icon(name: str) -> QIcon:
     return qta.icon(name, color=THEME.text_hint, color_on=THEME.text_primary, color_disabled=THEME.text_muted)
+
+
+# A bare card's caption row: tall enough for a header pill or button beside the caption.
+BARE_HEADER_HEIGHT = HEADER_BUTTON_SIZE + 2
 
 
 class CollapsibleSection(QWidget):
@@ -252,9 +256,15 @@ class CollapsibleSection(QWidget):
         if self.collapsible:
             self.toggle_button.setChecked(expanded)
 
-    def set_bare(self, header: bool = True) -> None:
+    def set_bare(self, header: bool = True, gap: int = THEME.space_lg) -> None:
         """A card that always stays open, with a plain caption: the guide and Apply to Frames
-        buttons show only while the pointer is over the card. header=False hides the header."""
+        buttons show only while the pointer is over the card. header=False hides the header.
+        The caption sits on the content's left edge, centered in a row of BARE_HEADER_HEIGHT, and
+        `gap` separates that row from the content."""
+        self._header_row.setContentsMargins(0, 0, 0, 0)
+        self.toggle_button.setFixedHeight(BARE_HEADER_HEIGHT)
+        self._header_widget.setFixedHeight(BARE_HEADER_HEIGHT)
+        self.content_layout.setContentsMargins(0, gap if header else 0, 0, 0)
         self.set_expanded(True)
         self.collapsible = False
         self.toggle_button.setCheckable(False)

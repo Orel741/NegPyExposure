@@ -506,7 +506,8 @@ class ControlsPanel(QWidget):
             page = QWidget()
             page_layout = QVBoxLayout(page)
             page_layout.setContentsMargins(0, 0, 0, 0)
-            page_layout.setSpacing(THEME.space_lg)
+            # A card's last row already ends in a sidebar's bottom margin, so the gap to the next caption is small.
+            page_layout.setSpacing(THEME.space_xs)
             for section in sections:
                 page_layout.addWidget(section)
             page_layout.addStretch(1)

@@ -49,6 +49,7 @@ class ColorSidebar(BaseSidebar):
         self.color_block.setObjectName("collapsible_content_body")
         color_col = QVBoxLayout(self.color_block)
         color_col.setContentsMargins(0, 0, 0, 0)
+        color_col.setSpacing(self.layout.spacing())
 
         self.region_btn = SegmentedChoice(
             (("fa5s.globe", tr("Global")), ("fa5s.moon", tr("Shadows")), ("fa5s.sun", tr("Highlights"))),

@@ -90,7 +90,8 @@ class PanelTab(QAbstractButton):
         if self._divider:
             p.fillRect(0, THEME.space_xl, 1, h - 2 * THEME.space_xl, QColor(THEME.border_primary))
         # The raised chip of a segmented control's current choice; hover takes a faint tint.
-        pad_x, pad_y = THEME.space_xs + 0.5, THEME.space_sm + 0.5
+        # A text tab is one segment of the strip's track: a 3 px track edge, 2 px between chips.
+        pad_x, pad_y = (THEME.space_xs / 2 + 0.5, THEME.space_xs + 1) if self._text_only else (THEME.space_xs + 0.5, THEME.space_sm + 0.5)
         chip = QRectF(0, 0, w, h).adjusted(pad_x, pad_y, -pad_x, -pad_y)
         radius = THEME.radius_md
         if checked:

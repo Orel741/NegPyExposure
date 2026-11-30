@@ -270,7 +270,8 @@ def test_a_field_row_value_reserve_gives_way_in_a_narrow_card() -> None:
 
     body = QWidget()
     col = QVBoxLayout(body)
-    col.addWidget(CompactSlider("Strength", 0.0, 1.0, 0.5))
+    slider = CompactSlider("Strength", 0.0, 1.0, 0.5)
+    col.addWidget(slider)
     combo = QComboBox()
     combo.addItem("Generic C41")
     row = field_row("Matrix", combo)
@@ -281,7 +282,8 @@ def test_a_field_row_value_reserve_gives_way_in_a_narrow_card() -> None:
 
     spacers = [row.itemAt(i).spacerItem() for i in range(row.count()) if row.itemAt(i).spacerItem() is not None]
     assert len(spacers) == 1
-    assert spacers[0].sizeHint().width() > 0
+    # The field ends where the track ends: the slider's own right margin.
+    assert spacers[0].sizeHint().width() == QWidget.layout(slider).contentsMargins().right()
     assert spacers[0].minimumSize().width() == 0
 
 

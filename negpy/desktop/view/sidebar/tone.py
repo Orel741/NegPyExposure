@@ -1,7 +1,10 @@
 from negpy.kernel.system.i18n import tr
 
 from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QFont, QFontMetrics
 from PyQt6.QtWidgets import QDialog, QHBoxLayout, QLabel, QVBoxLayout
+
+from negpy.desktop.view.styles.fonts import ui_font_family
 
 from negpy.desktop.auto_sliders import grade_softest_reached, shown_values
 from negpy.desktop.view.confirm import warn_targets_affect_unbaked
@@ -204,10 +207,16 @@ class ToneSidebar(BaseSidebar):
         self.exposure_readout.setObjectName("big_readout")
         readout_unit = QLabel(tr("EV Exposure"))
         readout_unit.setObjectName("big_readout_unit")
+        # One baseline for the figure and its unit: the unit rises by the difference of their descents.
+        big, small = QFont(ui_font_family()), QFont(ui_font_family())
+        big.setPixelSize(THEME.font_size_readout)
+        big.setWeight(QFont.Weight.Light)
+        small.setPixelSize(THEME.font_size_base)
+        readout_unit.setContentsMargins(0, 0, 0, QFontMetrics(big).descent() - QFontMetrics(small).descent())
         readout_row = QHBoxLayout()
-        readout_row.setSpacing(THEME.space_md)
-        readout_row.addWidget(self.exposure_readout, 0, Qt.AlignmentFlag.AlignBaseline)
-        readout_row.addWidget(readout_unit, 0, Qt.AlignmentFlag.AlignBaseline)
+        readout_row.setSpacing(THEME.space_lg)
+        readout_row.addWidget(self.exposure_readout, 0, Qt.AlignmentFlag.AlignBottom)
+        readout_row.addWidget(readout_unit, 0, Qt.AlignmentFlag.AlignBottom)
         readout_row.addStretch(1)
         self.exposure_slider.spin.valueChanged.connect(self._show_exposure)
         self._show_exposure(self.exposure_slider.value())
