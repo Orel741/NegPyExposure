@@ -881,8 +881,8 @@ class _StripDelegate(_FilmDelegate):
 
     _RADIUS = 8
     _IDLE_OPACITY = 0.55
-    # The space between two frames, split between their cells.
-    GAP = THEME.space_xl
+    # The space between two frames, split between their cells: the mockup's.
+    GAP = THEME.space_lg + 2
 
     def _window(self, cell: QRect) -> QRect:
         b, gap = self._BORDER, self.GAP
@@ -1427,8 +1427,8 @@ class _FilmStripView(_FilmGridView):
         self.setFlow(QListView.Flow.LeftToRight)
         self.setWrapping(False)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        # Always on, so the viewport height that sizes the frames never changes as the row grows.
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
+        # Off, so the viewport height that sizes the frames never changes as the row grows; the wheel scrolls it.
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self._wheel_axis: Optional[str] = None
 

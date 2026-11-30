@@ -4,14 +4,27 @@ import os
 
 from PyQt6.QtCore import QRectF, Qt
 from PyQt6.QtGui import QColor, QPainter
-from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QAbstractScrollArea, QFrame, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
-from negpy.desktop.view.styles.templates import BOTTOM_BAR_HEIGHT, glass_card, glow, hint_label, labeled_action, tool_toggle
+from negpy.desktop.view.styles.templates import (
+    BOTTOM_BAR_BUTTON_HEIGHT,
+    BOTTOM_BAR_HEIGHT,
+    glass_card,
+    glow,
+    hint_label,
+    labeled_action,
+    tool_toggle,
+)
 from negpy.desktop.view.styles.theme import THEME
-from negpy.desktop.view.widgets.collapsible import make_section
+from negpy.desktop.view.widgets.collapsible import BARE_HEADER_HEIGHT, make_section
 from negpy.desktop.view.widgets.segmented_choice import SegmentedChoice
 
-LEFT_PANEL_WIDTH = 248
+LEFT_PANEL_WIDTH = 236
+# The mockup's insets: a list and a bar's buttons sit 15 px in from the card's outer edge (14 inside its border), a caption
+# 6 px further; the Show control is 34 px tall.
+_CARD_SIDE = 14
+_CAPTION_INDENT = 6
+_SHOW_HEIGHT = 34
 
 # The Film Strip's mark filters the Library card offers, in its order.
 _SHOW_FILTERS = ("all", "keepers", "rejected")
@@ -50,16 +63,23 @@ class LeftPanel(QWidget):
         self.file_browser = file_browser
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(THEME.space_xl)
+        layout.setSpacing(THEME.space_2xl)
 
         body = QWidget()
         column = QVBoxLayout(body)
         column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(THEME.space_lg)
-        column.addWidget(library_tree, 1)
+        column.setSpacing(0)
+        # The rolls take only the height they need; Show sits under them and the Hot Folder at the foot.
+        library_tree.show_tally = False
+        library_tree.tally_label.hide()
+        library_tree.tree.setSizeAdjustPolicy(QAbstractScrollArea.SizeAdjustPolicy.AdjustToContents)
+        library_tree.tree.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Maximum)
+        library_tree.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Maximum)
+        column.addWidget(library_tree)
 
         self.library_section = make_section(repo, tr("Library"), "library", body, "mdi6.bookshelf", collapsible=False)
-        self.library_section.set_bare()
+        self.library_section.set_bare(gap=THEME.space_md)
+        self.library_section.title_label.setIndent(_CAPTION_INDENT)
         more_btn = getattr(library_tree, "more_btn", None)
         if more_btn is not None:
             more_btn.setProperty("boxed", False)
@@ -71,20 +91,31 @@ class LeftPanel(QWidget):
         if file_browser is not None:
             show_caption = QLabel(tr("Show"))
             show_caption.setObjectName("section_title")
+            show_caption.setIndent(_CAPTION_INDENT)
+            show_caption.setFixedHeight(BARE_HEADER_HEIGHT)
             self.show_choice = SegmentedChoice(
                 (("", tr("All")), ("", tr("Keep")), ("", tr("Reject"))),
                 tr("Show all frames of the roll, or only its keepers or its rejects"),
                 data=_SHOW_FILTERS,
             )
+            self.show_choice.setFixedHeight(_SHOW_HEIGHT)
+            self.show_choice.set_tab_look()
             self.show_choice.currentChanged.connect(lambda _i: file_browser.apply_sheet_filter(self.show_choice.currentData()))
             file_browser.sheet_filter_changed.connect(self._sync_show)
+            column.addSpacing(THEME.space_2xl)
             column.addWidget(show_caption)
+            column.addSpacing(THEME.space_sm)
             column.addWidget(self.show_choice)
-            column.addSpacing(THEME.space_lg)
+            column.addStretch(1)
             column.addWidget(self._build_hot_folder_card(file_browser))
             self._sync_show(file_browser.session.asset_model.sheet_filter)
+        else:
+            column.addStretch(1)
 
-        layout.addWidget(glass_card(self.library_section, stretch=0, margins=THEME.space_xl), 1)
+        card = glass_card(self.library_section, stretch=0)
+        # The mockup's card: the caption row 13 px under the top edge, the Hot Folder 19 px over the bottom.
+        card.layout().setContentsMargins(_CARD_SIDE, THEME.space_xl, _CARD_SIDE, THEME.space_2xl + 2)
+        layout.addWidget(card, 1)
 
         self.import_btn = labeled_action("", tr("Import"), tr("Import: add a folder of scans to the Library as a roll."))
         self.export_btn = labeled_action(
@@ -96,17 +127,21 @@ class LeftPanel(QWidget):
         self.import_btn.clicked.connect(lambda: library_tree.prompt_import_folder())
         self.export_btn.clicked.connect(open_export)
 
-        actions = glass_card(margins=THEME.space_xl)
+        actions = glass_card(margins=0)
+        actions.layout().setContentsMargins(_CARD_SIDE, 0, _CARD_SIDE, 0)
         actions.setFixedHeight(BOTTOM_BAR_HEIGHT)
         row = QHBoxLayout()
         row.setSpacing(THEME.space_lg)
         for btn in (self.import_btn, self.export_btn):
             btn.setProperty("bar", True)
+            btn.setFixedHeight(BOTTOM_BAR_BUTTON_HEIGHT)
             row.addWidget(btn, 1)
         glow(self.export_btn)
         bar = actions.layout()
         assert isinstance(bar, QVBoxLayout)
+        bar.addStretch(1)
         bar.addLayout(row)
+        bar.addStretch(1)
         layout.addWidget(actions)
 
     def _build_hot_folder_card(self, file_browser) -> QFrame:
@@ -114,15 +149,16 @@ class LeftPanel(QWidget):
         card = QFrame()
         card.setProperty("film_base", True)
         row = QHBoxLayout(card)
-        row.setContentsMargins(THEME.space_xl, THEME.space_lg, THEME.space_lg, THEME.space_lg)
-        row.setSpacing(THEME.space_lg)
+        row.setContentsMargins(THEME.space_xl, THEME.space_xl, THEME.space_xl, THEME.space_xl)
+        row.setSpacing(THEME.space_lg + 2)
         self.hot_folder_dot = _StatusDot()
         row.addWidget(self.hot_folder_dot)
         text = QVBoxLayout()
-        text.setSpacing(0)
+        text.setSpacing(THEME.space_xs)
         title = QLabel(tr("Hot Folder"))
-        title.setObjectName("film_base_title")
+        title.setObjectName("hot_folder_title")
         self.hot_folder_status = hint_label("")
+        self.hot_folder_status.setObjectName("hot_folder_status")
         self.hot_folder_status.setWordWrap(False)
         text.addWidget(title)
         text.addWidget(self.hot_folder_status)
@@ -142,6 +178,10 @@ class LeftPanel(QWidget):
         on = action.isChecked()
         folder = os.path.basename(self.file_browser.hot_folder_path())
         self.hot_folder_dot.set_on(on)
+        if self.hot_folder_card is not None and self.hot_folder_card.property("hot_on") != on:
+            self.hot_folder_card.setProperty("hot_on", on)
+            self.hot_folder_card.style().unpolish(self.hot_folder_card)
+            self.hot_folder_card.style().polish(self.hot_folder_card)
         self.hot_folder_toggle.setChecked(on)
         self.hot_folder_toggle.setEnabled(action.isEnabled())
         self.hot_folder_toggle.setToolTip(action.toolTip())

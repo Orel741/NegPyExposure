@@ -1,17 +1,18 @@
 from negpy.kernel.system.i18n import tr
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QDialog, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
+from PyQt6.QtGui import QFont, QFontMetrics
+from PyQt6.QtWidgets import QDialog, QHBoxLayout, QLabel, QVBoxLayout
+
+from negpy.desktop.view.styles.fonts import ui_font_family
 
 from negpy.desktop.auto_sliders import grade_softest_reached, shown_values
 from negpy.desktop.view.confirm import warn_targets_affect_unbaked
 from negpy.desktop.view.shortcut_registry import tooltip_with_shortcut
 from negpy.desktop.view.sidebar.base import BaseSidebar, SliderPage
 from negpy.desktop.view.styles.templates import (
-    FIELD_LABEL_WIDTH,
     ICON_BUTTON_WIDTH,
     TEST_STRIP_SWEEP,
-    field_label_qss,
     gradient_icon,
     hint_label,
     wrap_tooltip,
@@ -185,23 +186,14 @@ class ToneSidebar(BaseSidebar):
         self.test_strip_btn.setFixedWidth(ICON_BUTTON_WIDTH)
         self.test_strip_btn.clicked.connect(lambda checked: self.controller.toggle_test_strip(force=checked))
 
-        self.tone_profile_combo = StepCombo.of(
+        self.tone_profile_combo = StepCombo.pill(
+            tr("Profile"),
             [_TONE_PROFILE_LABELS[key] for key in TONE_PROFILES],
             tr("The starting look: how deep the blacks, how bright the whites and how light the midtones are."),
             list(TONE_PROFILES),
         )
         # The Tone card puts this in its header row (ControlsPanel), beside the card's caption.
-        self.tone_profile_header = QWidget()
-        self.tone_profile_header.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
-        profile_row = QHBoxLayout(self.tone_profile_header)
-        profile_row.setContentsMargins(0, 0, 0, 0)
-        profile_row.setSpacing(THEME.space_md)
-        # A plain label: the page's column alignment widens every field_label.
-        profile_label = QLabel(tr("Profile"))
-        profile_label.setStyleSheet(field_label_qss())
-        profile_row.addWidget(profile_label)
-        self.tone_profile_combo.setFixedWidth(FIELD_LABEL_WIDTH + ICON_BUTTON_WIDTH)
-        profile_row.addWidget(self.tone_profile_combo)
+        self.tone_profile_header = self.tone_profile_combo
         retire(self, self.auto_btn, self.test_strip_btn)
         # Disabled widgets get no hover, so the reason hangs off the hint under them.
         self.auto_merged_hint = hint_label(tr("Not applied to a merged bracket."))
@@ -215,14 +207,22 @@ class ToneSidebar(BaseSidebar):
         self.exposure_readout.setObjectName("big_readout")
         readout_unit = QLabel(tr("EV Exposure"))
         readout_unit.setObjectName("big_readout_unit")
+        # One baseline for the figure and its unit: the unit rises by the difference of their descents.
+        big, small = QFont(ui_font_family()), QFont(ui_font_family())
+        big.setPixelSize(THEME.font_size_readout)
+        big.setWeight(QFont.Weight.Light)
+        small.setPixelSize(THEME.font_size_base)
+        readout_unit.setContentsMargins(0, 0, 0, QFontMetrics(big).descent() - QFontMetrics(small).descent())
         readout_row = QHBoxLayout()
-        readout_row.setSpacing(THEME.space_md)
-        readout_row.addWidget(self.exposure_readout, 0, Qt.AlignmentFlag.AlignBaseline)
-        readout_row.addWidget(readout_unit, 0, Qt.AlignmentFlag.AlignBaseline)
+        readout_row.setSpacing(THEME.space_lg)
+        readout_row.addWidget(self.exposure_readout, 0, Qt.AlignmentFlag.AlignBottom)
+        readout_row.addWidget(readout_unit, 0, Qt.AlignmentFlag.AlignBottom)
         readout_row.addStretch(1)
         self.exposure_slider.spin.valueChanged.connect(self._show_exposure)
         self._show_exposure(self.exposure_slider.value())
+        self.layout.addSpacing(THEME.space_md)
         self.layout.addLayout(readout_row)
+        self.layout.addSpacing(THEME.space_md)
         self.layout.addWidget(self.exposure_slider)
         self.layout.addWidget(self.brightness_slider)
         self.layout.addWidget(self.grade_slider)

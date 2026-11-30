@@ -28,7 +28,7 @@ _RESET_HINT = f'<div style="color:{THEME.text_secondary};">{tr("Double-click to 
 HANDLE_SIZE = 16
 TRACK_HEIGHT = 3
 # The label and value row over the track.
-VALUE_HEIGHT = 18
+VALUE_HEIGHT = 16
 
 # Quiet period after the last slider step before a render is asked for.
 _EMIT_INTERVAL_MS = 33
@@ -104,10 +104,11 @@ class _NoScrollSlider(QSlider):
         handle_w = HANDLE_SIZE
         usable = max(1, self.width() - handle_w)
         cy = self.height() / 2
-        left, right = handle_w / 2, handle_w / 2 + usable
+        left = handle_w / 2
         enabled = self.isEnabled()
         gradient_colors = getattr(self, "_track_gradient", None)
-        track = QRectF(left, cy - TRACK_HEIGHT / 2, right - left, TRACK_HEIGHT)
+        # The track spans the row edge to edge, under the label and value; the knob overhangs its ends.
+        track = QRectF(0, cy - TRACK_HEIGHT / 2, self.width(), TRACK_HEIGHT)
         p.setPen(Qt.PenStyle.NoPen)
         if gradient_colors and enabled:
             gradient = QLinearGradient(track.left(), 0, track.right(), 0)
@@ -404,7 +405,7 @@ class CompactSlider(BaseSlider):
         self._label_color = color if color else THEME.text_secondary
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(THEME.space_xs, 0, THEME.space_xs, 0)
+        layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
 
         self.label = QLabel(tr(label))
@@ -453,7 +454,7 @@ class CompactSlider(BaseSlider):
         head.addWidget(self.spin)
         layout.addLayout(head)
         self.spin.setFixedHeight(VALUE_HEIGHT)
-        self.slider.setFixedHeight(HANDLE_SIZE + 2)
+        self.slider.setFixedHeight(HANDLE_SIZE)
         layout.addWidget(self.slider)
 
     def setToolTip(self, text: str) -> None:

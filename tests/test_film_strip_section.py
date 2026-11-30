@@ -63,7 +63,7 @@ def test_the_handle_above_the_strip_is_the_gap_between_two_cards(win):
     MainWindow._sync_strip_handle(win)
 
     assert "background: transparent" in win.strip_splitter.styleSheet()
-    assert win.strip_splitter.handleWidth() == THEME.space_xl
+    assert win.strip_splitter.handleWidth() == THEME.space_2xl
 
 
 def test_only_an_open_strip_saves_its_height(win):

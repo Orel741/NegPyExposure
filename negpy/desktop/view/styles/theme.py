@@ -15,9 +15,11 @@ class ThemeConfig:
     font_size_header: int = 14
     font_size_title: int = 16
     # The large Exposure figure over the Tone card's sliders.
-    font_size_readout: int = 30
+    font_size_readout: int = 34
     # Chart axis and swatch captions only: the one size below the reading scale.
     font_size_micro: int = 9
+    # A card's caption and a list row's second line, as in the window's mockup.
+    font_size_caption: int = 11
 
     # Colors. Surfaces, darkest first. Panel and card surfaces are translucent (#AARRGGBB):
     # the main window paints a blurred copy of the open photo and soft glows behind them.
@@ -51,6 +53,12 @@ class ThemeConfig:
     # The open roll's row in the Library (#AARRGGBB).
     surface_button_open: str = "#14FFFFFF"
     bar_accent_edge: str = "#66F07B24"
+    # The canvas pill (#AARRGGBB): a gray glass over the photo, and the thin divider between its groups.
+    bar_pill_bg: str = "#B81C1D20"
+    bar_divider: str = "#1AFFFFFF"
+    # The Hot Folder card while it watches (#AARRGGBB): accent_blue at low alpha.
+    hot_folder_bg: str = "#141EA7FF"
+    hot_folder_edge: str = "#381EA7FF"
     # An edited card's frame-scope stripe and lit Frame icon; a roll-scope card takes border_checked_hover.
     border_scope_frame: str = "#5D4B24"
     # The dot on an edited control. A warning takes a sign in warn_amber, never a dot.
@@ -86,6 +94,8 @@ class ThemeConfig:
     # hint = readable secondary copy (5.1:1 on bg_panel); muted = disabled widgets only, and
     # too dim (3.0:1) for text a user must read.
     text_hint: str = "#9C9C9C"
+    # A card's caption (Histogram, Library, Tone): a step quieter than a hint.
+    text_caption: str = "#6E6F76"
     text_muted: str = "#707070"
     text_unit: str = "#8B8B8B"
     warn_amber: str = "#C79A3A"

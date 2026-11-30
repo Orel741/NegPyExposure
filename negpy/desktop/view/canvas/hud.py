@@ -83,14 +83,15 @@ class CanvasHud(QWidget):
         self.setMinimumHeight(TOP_ROW_HEIGHT)
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(THEME.space_xl, THEME.space_sm, THEME.space_xl, THEME.space_sm + _BAR_HEIGHT)
+        # The mockup's corner text: 19 px in from the canvas card's edges, 15 px down, with the card's own inset.
+        layout.setContentsMargins(THEME.space_xl - 1, THEME.space_md + 1, THEME.space_xl - 1, THEME.space_sm + _BAR_HEIGHT)
         layout.setSpacing(THEME.space_xl)
 
-        side_qss = f"color: {THEME.text_secondary}; font-size: {THEME.font_size_small}px; background: transparent;"
+        side_qss = f"color: {THEME.text_hint}; font-size: {THEME.font_size_small}px; background: transparent;"
         self.lbl_left = ElidedLabel()
         self.lbl_right = ElidedLabel()
-        self.lbl_right.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        self.lbl_left.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        self.lbl_right.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop)
+        self.lbl_left.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
         for lbl in (self.lbl_left, self.lbl_right):
             lbl.setStyleSheet(side_qss)
 

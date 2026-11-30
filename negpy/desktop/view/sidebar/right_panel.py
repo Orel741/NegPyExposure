@@ -23,6 +23,7 @@ from negpy.desktop.view.sidebar.library_tree import LibraryTree
 from negpy.desktop.view.sidebar.metadata import MetadataSidebar
 from negpy.desktop.view.styles.color_vision import palette_for
 from negpy.desktop.view.styles.templates import (
+    BOTTOM_BAR_BUTTON_HEIGHT,
     BOTTOM_BAR_HEIGHT,
     ICON_BUTTON_WIDTH,
     clipping_sweep,
@@ -66,7 +67,19 @@ _TAB_ICONS = {
     "history": "mdi6.history",
 }
 
-_HISTOGRAM_HEIGHT = 96
+_HISTOGRAM_HEIGHT = 82
+# The histogram card's full height, caption and margins included.
+_HISTOGRAM_CARD_HEIGHT = 128
+# The mockup's insets, inside the card's 1 px border: a bar's buttons and a list sit this far in; the tab
+# strip sits _TAB_CARD_INSET in, and a page's cards PAGE_SIDE further.
+_CARD_SIDE = 14
+_TAB_CARD_INSET = 12
+_TAB_STRIP_HEIGHT = 36
+PAGE_SIDE = 4
+
+
+# The histogram, tab and action-bar cards share this width, as the left column shares LEFT_PANEL_WIDTH.
+RIGHT_PANEL_WIDTH = 330
 
 
 class RightPanel(QWidget):
@@ -78,6 +91,7 @@ class RightPanel(QWidget):
     def __init__(self, controller: AppController, library_tree: Optional[LibraryTree] = None):
         super().__init__()
         self.controller = controller
+        self.setFixedWidth(RIGHT_PANEL_WIDTH)
         self.library_tree = library_tree or LibraryTree(controller)
         # Heal/scratch tool suspended by leaving the Retouch tab; restored on return.
         self._suspended_retouch_tool = None
@@ -88,7 +102,7 @@ class RightPanel(QWidget):
     def _init_ui(self) -> None:
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(THEME.space_xl)
+        layout.setSpacing(THEME.space_2xl)
 
         def wrap_scroll(widget: QWidget) -> QScrollArea:
             scroll = QScrollArea()
@@ -139,17 +153,25 @@ class RightPanel(QWidget):
         )
 
         # The cards read as plain captions over their controls, always open.
-        self.histogram_section.set_bare()
+        self.histogram_section.set_bare(gap=THEME.space_xs)
         # The scan's own exposure, as the camera recorded it.
         self.exif_caption = QLabel()
         self.exif_caption.setObjectName("section_title")
+        # The histogram's caption and readout are regular weight, as in the mockup.
+        for label in (self.histogram_section.title_label, self.exif_caption):
+            label.setProperty("plain", True)
         self.histogram_section.add_header_widget(self.exif_caption)
         for page in cp.pages:
             for attr in page["sections"]:
                 getattr(cp, attr).set_bare(header=attr != "film_base_section")
+        # The mockup's 20 px between the Film Base card and the Tone caption.
+        cp.film_base_section.content_layout.setContentsMargins(0, 0, 0, THEME.space_2xl + 2)
 
-        layout.addWidget(glass_card(self.histogram_section, margins=THEME.space_sm))
-        layout.addWidget(glass_card(frame_page, stretch=0, margins=THEME.space_lg), 1)
+        histogram_card = glass_card(self.histogram_section)
+        histogram_card.setFixedHeight(_HISTOGRAM_CARD_HEIGHT)
+        histogram_card.layout().setContentsMargins(_CARD_SIDE + 2, THEME.space_lg, _CARD_SIDE + 2, THEME.space_lg)
+        layout.addWidget(histogram_card)
+        layout.addWidget(glass_card(frame_page, stretch=0, margins=_TAB_CARD_INSET), 1)
         layout.addWidget(self._build_action_bar())
 
         self.apply_shortcut_tooltips()
@@ -173,18 +195,22 @@ class RightPanel(QWidget):
         self.sync_btn.clicked.connect(lambda: open_apply_dialog(self, session))
         self.reset_btn.clicked.connect(session.reset_settings)
 
-        bar = glass_card()
+        bar = glass_card(margins=0)
+        bar.layout().setContentsMargins(_CARD_SIDE, 0, _CARD_SIDE, 0)
         bar.setFixedHeight(BOTTOM_BAR_HEIGHT)
         row = QHBoxLayout()
         row.setSpacing(THEME.space_lg)
         for btn in (self.copy_btn, self.paste_btn, self.sync_btn, self.reset_btn):
             btn.setProperty("bar", True)
+            btn.setFixedHeight(BOTTOM_BAR_BUTTON_HEIGHT)
             row.addWidget(btn, 1)
         # Sync is the bar's main step: it carries a frame's look to the rest of the roll.
         self.sync_btn.setProperty("bar_accent", True)
         column = bar.layout()
         assert isinstance(column, QVBoxLayout)
+        column.addStretch(1)
         column.addLayout(row)
+        column.addStretch(1)
         return bar
 
     def _build_frame_page(self, wrap_scroll) -> QWidget:
@@ -325,10 +351,10 @@ class RightPanel(QWidget):
         tab_specs.append(("history", tr("History"), tr("History"), self.history_panel, []))
 
         labels = [spec[1] for spec in tab_specs]
-        self.switcher = OverflowBar(height=38, min_item=PanelTab.min_width(labels, stacked=False))
+        self.switcher = OverflowBar(height=_TAB_STRIP_HEIGHT, min_item=PanelTab.min_width(labels, stacked=False, text_only=True))
 
         self.stack = QStackedWidget()
-        self.stack.setContentsMargins(0, THEME.space_lg, 0, 0)
+        self.stack.setContentsMargins(PAGE_SIDE, THEME.space_2xl, PAGE_SIDE, 0)
 
         self._tab_buttons: list[PanelTab] = []
         self._tab_keys: list[str] = []

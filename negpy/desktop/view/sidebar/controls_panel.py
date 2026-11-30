@@ -9,14 +9,15 @@ from PyQt6.QtWidgets import (
     QWidget,
     QVBoxLayout,
 )
-import qtawesome as qta
-from PyQt6.QtCore import Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import QSize, Qt, QTimer, pyqtSignal
 
 from negpy.desktop.controller import AppController
 from negpy.desktop.view.shortcut_registry import label_with_shortcut, tooltip_with_shortcut
 from negpy.desktop.view.styles.color_vision import palette_for
+from negpy.desktop.view.styles.line_icons import line_icon
 from negpy.desktop.view.styles.templates import (
     BAR_BUTTON_HEIGHT,
+    LINE_ICON_SIZE,
     header_actions,
     hint_label,
     section_subheader,
@@ -302,8 +303,9 @@ class ControlsPanel(QWidget):
         # A property, not an object name: the section renames its content body.
         film_base_body.setProperty("film_base", True)
         film_base_layout = QHBoxLayout(film_base_body)
-        film_base_layout.setContentsMargins(THEME.space_xl, THEME.space_xl, THEME.space_xl, THEME.space_xl)
-        film_base_layout.setSpacing(THEME.space_xl)
+        film_base_pad = THEME.space_xl + 2
+        film_base_layout.setContentsMargins(film_base_pad, film_base_pad, film_base_pad, film_base_pad)
+        film_base_layout.setSpacing(film_base_pad)
         film_base_layout.addWidget(self.process_sidebar.dmin_swatch)
         film_base_title = QLabel(tr("Film Base"))
         film_base_title.setObjectName("film_base_title")
@@ -322,8 +324,9 @@ class ControlsPanel(QWidget):
         dmin_btn.setText("")
         dmin_btn.setStyleSheet("")
         dmin_btn.setProperty("pick_primary", True)
-        dmin_btn.setIcon(qta.icon("fa5s.eye-dropper", color=THEME.text_on_primary))
-        dmin_btn.setFixedSize(BAR_BUTTON_HEIGHT, BAR_BUTTON_HEIGHT)
+        dmin_btn.setIcon(line_icon("pencil", color=THEME.text_on_primary, color_disabled=THEME.text_on_primary))
+        dmin_btn.setIconSize(QSize(LINE_ICON_SIZE + 1, LINE_ICON_SIZE + 1))
+        dmin_btn.setFixedSize(BAR_BUTTON_HEIGHT + 2, BAR_BUTTON_HEIGHT + 2)
         film_base_layout.addWidget(dmin_btn)
         self.film_base_section = self._make_section(
             tr("Film Base"),
@@ -503,7 +506,8 @@ class ControlsPanel(QWidget):
             page = QWidget()
             page_layout = QVBoxLayout(page)
             page_layout.setContentsMargins(0, 0, 0, 0)
-            page_layout.setSpacing(THEME.space_lg)
+            # A card's last row already ends in a sidebar's bottom margin, so the gap to the next caption is small.
+            page_layout.setSpacing(THEME.space_xs)
             for section in sections:
                 page_layout.addWidget(section)
             page_layout.addStretch(1)
@@ -1182,7 +1186,11 @@ class ControlsPanel(QWidget):
 
     def _update_histogram(self) -> None:
         """Repaint only when the render produced a new buffer."""
-        buf = self.controller.state.last_metrics.get("histogram_raw")
+        metrics = self.controller.state.last_metrics
+        # A render with no read leaves the key out, and the last frame's base stays.
+        if "film_base_density" in metrics:
+            self.process_sidebar.dmin_swatch.set_read(metrics["film_base_density"])
+        buf = metrics.get("histogram_raw")
         if buf is self._last_histogram_buf:
             return
         self._last_histogram_buf = buf

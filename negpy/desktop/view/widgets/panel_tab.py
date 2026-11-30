@@ -13,8 +13,13 @@ _ICON = 17
 _DOT = 6
 
 
-def _font(checked: bool) -> QFont:
+def _font(checked: bool, text_only: bool = False) -> QFont:
+    """A text-only tab is the segmented strip's small label, medium while chosen."""
     font = QFont(ui_font_family())
+    if text_only:
+        font.setPixelSize(THEME.font_size_small)
+        font.setWeight(QFont.Weight.Medium if checked else QFont.Weight.Normal)
+        return font
     font.setPixelSize(THEME.font_size_base)
     font.setWeight(QFont.Weight(THEME.weight_semibold if checked else THEME.weight_medium))
     return font
@@ -61,11 +66,13 @@ class PanelTab(QAbstractButton):
             self.setFixedWidth(self.ICON_ONLY_WIDTH)
 
     @staticmethod
-    def min_width(labels: list[str], *, stacked: bool) -> int:
+    def min_width(labels: list[str], *, stacked: bool, text_only: bool = False) -> int:
         """Widest name at the checked weight, so a tab spills into » before its name or edit dot clips.
         The dot overhangs the centered name by space_xs + _DOT / 2, so each side keeps that room."""
-        text = max(QFontMetrics(_font(True)).horizontalAdvance(label) for label in labels)
-        return text + 2 * THEME.space_md if stacked else text + _ICON + THEME.space_md + 2 * (THEME.space_sm + THEME.space_xs + _DOT // 2)
+        text = max(QFontMetrics(_font(True, text_only)).horizontalAdvance(label) for label in labels)
+        if stacked:
+            return text + 2 * THEME.space_md
+        return text + (0 if text_only else _ICON + THEME.space_md) + 2 * (THEME.space_sm + THEME.space_xs + _DOT // 2)
 
     def set_marked(self, marked: bool) -> None:
         if marked != self._marked:
@@ -83,7 +90,8 @@ class PanelTab(QAbstractButton):
         if self._divider:
             p.fillRect(0, THEME.space_xl, 1, h - 2 * THEME.space_xl, QColor(THEME.border_primary))
         # The raised chip of a segmented control's current choice; hover takes a faint tint.
-        pad_x, pad_y = THEME.space_xs + 0.5, THEME.space_sm + 0.5
+        # A text tab is one segment of the strip's track: a 3 px track edge, 2 px between chips.
+        pad_x, pad_y = (THEME.space_xs / 2 + 0.5, THEME.space_xs + 1) if self._text_only else (THEME.space_xs + 0.5, THEME.space_sm + 0.5)
         chip = QRectF(0, 0, w, h).adjusted(pad_x, pad_y, -pad_x, -pad_y)
         radius = THEME.radius_md
         if checked:
@@ -97,7 +105,7 @@ class PanelTab(QAbstractButton):
             p.setBrush(QColor(THEME.surface_hover_faint))
             p.drawRoundedRect(chip, radius, radius)
 
-        font = _font(checked)
+        font = _font(checked, self._text_only)
         fm = QFontMetrics(font)
         text_w = 0 if self._icon_only else fm.horizontalAdvance(self.text())
         if self._text_only:
