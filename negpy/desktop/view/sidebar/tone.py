@@ -1,6 +1,7 @@
 from negpy.kernel.system.i18n import tr
 
-from PyQt6.QtWidgets import QDialog, QVBoxLayout
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import QDialog, QHBoxLayout, QLabel, QVBoxLayout
 
 from negpy.desktop.auto_sliders import grade_softest_reached, shown_values
 from negpy.desktop.view.confirm import warn_targets_affect_unbaked
@@ -191,6 +192,19 @@ class ToneSidebar(BaseSidebar):
         )
         self.auto_merged_hint.setVisible(False)
         self.layout.addWidget(self.auto_merged_hint)
+        # Exposure in large figures over its slider: the one number a scan is judged by first.
+        self.exposure_readout = QLabel()
+        self.exposure_readout.setObjectName("big_readout")
+        readout_unit = QLabel(tr("EV Exposure"))
+        readout_unit.setObjectName("big_readout_unit")
+        readout_row = QHBoxLayout()
+        readout_row.setSpacing(THEME.space_md)
+        readout_row.addWidget(self.exposure_readout, 0, Qt.AlignmentFlag.AlignBaseline)
+        readout_row.addWidget(readout_unit, 0, Qt.AlignmentFlag.AlignBaseline)
+        readout_row.addStretch(1)
+        self.exposure_slider.spin.valueChanged.connect(self._show_exposure)
+        self._show_exposure(self.exposure_slider.value())
+        self.layout.addLayout(readout_row)
         self.layout.addWidget(self.exposure_slider)
         self.layout.addWidget(self.brightness_slider)
         self.layout.addWidget(self.grade_slider)
@@ -253,6 +267,9 @@ class ToneSidebar(BaseSidebar):
             # A diffuser spreads every layer's light alike.
             self.diffusion_slider,
         )
+
+    def _show_exposure(self, value: float) -> None:
+        self.exposure_readout.setText(f"{value:+.2f}".replace("-", "\u2212") if abs(value) >= 0.005 else f"{0.0:.2f}")
 
     def _open_targets_dialog(self) -> None:
         from negpy.desktop.view.widgets.exposure_targets_dialog import ExposureTargetsDialog

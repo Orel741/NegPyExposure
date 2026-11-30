@@ -14,15 +14,21 @@ from PyQt6.QtWidgets import (
     QStyle,
     QVBoxLayout,
 )
-from PyQt6.QtGui import QPainter, QColor, QPen
+from PyQt6.QtGui import QPainter, QColor, QLinearGradient, QPen
 from PyQt6.QtCore import Qt, pyqtSignal, QTimer, QRectF, QEvent, QLocale
 from negpy.desktop.view.styles.theme import THEME
 from negpy.kernel.system.i18n import tr
-from negpy.desktop.view.styles.templates import EditedDot, FieldLabel, slider_handle_qss, slider_label_qss, slider_value_qss, wrap_tooltip
+from negpy.desktop.view.styles.templates import EditedDot, FieldLabel, slider_label_qss, slider_value_qss, wrap_tooltip
 
 
 # text_muted is too dim to read on the tooltip background.
 _RESET_HINT = f'<div style="color:{THEME.text_secondary};">{tr("Double-click to reset")}</div>'
+
+# The knob's diameter and the track's thickness; the QSS handle width matches HANDLE_SIZE.
+HANDLE_SIZE = 16
+TRACK_HEIGHT = 3
+# The label and value row over the track.
+VALUE_HEIGHT = 18
 
 # Quiet period after the last slider step before a render is asked for.
 _EMIT_INTERVAL_MS = 33
@@ -43,9 +49,9 @@ class _NoScrollSlider(QSlider):
             event.ignore()
 
     def _value_from_x(self, x: float) -> int:
-        # Mirrors paintEvent's handle mapping (handle_w=12), so click-to-position and the
-        # default-marker tick agree. Any y within the widget maps here.
-        handle_w = 12
+        # Mirrors paintEvent's handle mapping, so click-to-position and the default mark agree.
+        # Any y within the widget maps here.
+        handle_w = HANDLE_SIZE
         usable = max(1, self.width() - handle_w)
         pos = max(0.0, min(1.0, (x - handle_w / 2) / usable))
         if self.invertedAppearance():
@@ -70,7 +76,7 @@ class _NoScrollSlider(QSlider):
 
     def mouseMoveEvent(self, event) -> None:
         if self.isSliderDown() and self._drag_anchor_px is not None and event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
-            usable = max(1, self.width() - 12)
+            usable = max(1, self.width() - HANDLE_SIZE)
             rng = self.maximum() - self.minimum()
             delta_px = event.position().x() - self._drag_anchor_px
             if self.invertedAppearance():
@@ -86,24 +92,59 @@ class _NoScrollSlider(QSlider):
         self._drag_anchor_px = None
         super().mouseReleaseEvent(event)
 
+    def set_track_gradient(self, colors: Optional[list[str]]) -> None:
+        """A colored track (Temperature, Tint) in place of the plain one and its fill."""
+        self._track_gradient = colors
+        self.update()
+
     def paintEvent(self, event) -> None:
-        super().paintEvent(event)
-        if self._default_pos is None:
-            return
-        groove_y = self.height() // 2
-        handle_w = 12
-        usable = self.width() - handle_w
-        x = handle_w // 2 + int(self._default_pos * usable)
-        handle_x = handle_w // 2 + QStyle.sliderPositionFromValue(
-            self.minimum(), self.maximum(), self.value(), usable, self.invertedAppearance()
-        )
-        # Over the handle the tick would read as a notch in it.
-        if abs(handle_x - x) <= handle_w // 2 + 1:
-            return
+        # A thin track, an accent fill from the anchor to the handle, a round white knob.
         p = QPainter(self)
-        pen = QPen(QColor(THEME.text_unit), 1)
-        p.setPen(pen)
-        p.drawLine(x, groove_y - 1, x, groove_y + 2)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        handle_w = HANDLE_SIZE
+        usable = max(1, self.width() - handle_w)
+        cy = self.height() / 2
+        left, right = handle_w / 2, handle_w / 2 + usable
+        enabled = self.isEnabled()
+        gradient_colors = getattr(self, "_track_gradient", None)
+        track = QRectF(left, cy - TRACK_HEIGHT / 2, right - left, TRACK_HEIGHT)
+        p.setPen(Qt.PenStyle.NoPen)
+        if gradient_colors and enabled:
+            gradient = QLinearGradient(track.left(), 0, track.right(), 0)
+            for k, color in enumerate(gradient_colors):
+                gradient.setColorAt(k / max(1, len(gradient_colors) - 1), QColor(color))
+            p.setBrush(gradient)
+            p.drawRoundedRect(track.adjusted(0, -0.5, 0, 0.5), 2, 2)
+        else:
+            p.setBrush(QColor(THEME.slider_track))
+            p.drawRoundedRect(track, 1.5, 1.5)
+        pos = QStyle.sliderPositionFromValue(self.minimum(), self.maximum(), self.value(), usable, self.invertedAppearance())
+        handle_x = left + pos
+        if not gradient_colors:
+            # A two-sided slider fills from its neutral point, a one-sided one from its start.
+            centered = self.objectName() == "neutral_slider" or (self.minimum() < 0 < self.maximum() and self._default_slider_value == 0)
+            if centered and self._default_pos is not None:
+                anchor = self._default_pos
+            else:
+                anchor = 1.0 if self.invertedAppearance() else 0.0
+            anchor_x = left + anchor * usable
+            a, b = sorted((anchor_x, handle_x))
+            if b - a > 0.5:
+                p.setBrush(QColor(THEME.slider_fill if enabled else THEME.slider_disabled))
+                p.drawRoundedRect(QRectF(a, track.top(), b - a, TRACK_HEIGHT), 1.5, 1.5)
+        if self._default_pos is not None and self.objectName() == "neutral_slider":
+            x = left + self._default_pos * usable
+            if abs(handle_x - x) > handle_w / 2 + 1:
+                p.setBrush(QColor(THEME.text_unit))
+                p.drawEllipse(QRectF(x - 1.5, cy - 1.5, 3, 3))
+        knob = QRectF(handle_x - handle_w / 2, cy - handle_w / 2, handle_w, handle_w)
+        if enabled:
+            p.setBrush(QColor(THEME.slider_shadow))
+            p.drawEllipse(knob.adjusted(0, 1.5, 0, 1.5))
+        knob_color = getattr(self, "_knob_color", None) or THEME.slider_knob
+        p.setBrush(QColor(knob_color if enabled else THEME.slider_disabled))
+        p.drawEllipse(knob.adjusted(0.5, 0.5, -0.5, -0.5))
+        p.end()
 
 
 class _NoScrollSpinBox(QDoubleSpinBox):
@@ -362,13 +403,13 @@ class CompactSlider(BaseSlider):
 
         self._label_color = color if color else THEME.text_secondary
 
-        layout = QHBoxLayout(self)
+        layout = QVBoxLayout(self)
         layout.setContentsMargins(THEME.space_xs, 0, THEME.space_xs, 0)
-        layout.setSpacing(THEME.space_md)
+        layout.setSpacing(THEME.space_xs)
 
         self.label = QLabel(tr(label))
         self.label.setStyleSheet(slider_label_qss(self._label_color))
-        self.label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        self.label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         self.setToolTip(label)
 
         # Keeps its slot while hidden, so the track does not shift.
@@ -390,7 +431,7 @@ class CompactSlider(BaseSlider):
             self.spin.setSuffix(unit)
 
         self.spin.setButtonSymbols(QDoubleSpinBox.ButtonSymbols.NoButtons)
-        self.spin.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        self.spin.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self.spin.setStyleSheet(slider_value_qss())
 
         # Label-scrub: drag the label horizontally to change value
@@ -402,13 +443,18 @@ class CompactSlider(BaseSlider):
         self._scrub_start_val = 0.0
         self._band_drag = False
 
-        label_cell = QHBoxLayout()
-        label_cell.setSpacing(THEME.space_xs)
-        label_cell.addWidget(self.label)
-        label_cell.addWidget(self._edited_dot)
-        layout.addLayout(label_cell)
-        layout.addWidget(self.slider, 1)
-        layout.addWidget(self.spin)
+        # The label and value above a full-width track.
+        head = self.head = QHBoxLayout()
+        head.setContentsMargins(0, 0, 0, 0)
+        head.setSpacing(THEME.space_sm)
+        head.addWidget(self.label)
+        head.addWidget(self._edited_dot)
+        head.addStretch(1)
+        head.addWidget(self.spin)
+        layout.addLayout(head)
+        self.spin.setFixedHeight(VALUE_HEIGHT)
+        self.slider.setFixedHeight(HANDLE_SIZE + 2)
+        layout.addWidget(self.slider)
 
     def setToolTip(self, text: str) -> None:
         """Mirror onto the label: a child with its own tooltip shadows the parent's, and
@@ -423,8 +469,9 @@ class CompactSlider(BaseSlider):
         return self.label.sizeHint().width(), self.spin.sizeHint().width()
 
     def set_column_widths(self, label_width: int, value_width: int) -> None:
-        """Minimums, so a label that grows at runtime (a channel suffix) widens its row, not clips."""
-        self.label.setMinimumWidth(label_width)
+        """Minimums, so a label that grows at runtime (a channel suffix) widens its row, not clips.
+        The label sits above the track, so only the value keeps a shared width."""
+        del label_width
         self.spin.setMinimumWidth(value_width)
 
     # Extra clickable px above and below the thin slider, so a near-miss on the handle still
@@ -615,7 +662,8 @@ class HueSlider(CompactSlider):
         else:
             color = THEME.text_muted
         self._update_edited_state()
-        self.slider.setStyleSheet(slider_handle_qss(color))
+        self.slider._knob_color = color
+        self.slider.update()
 
     def _on_slider_changed(self, value: int) -> None:
         super()._on_slider_changed(value)
@@ -628,19 +676,6 @@ class HueSlider(CompactSlider):
     def setEnabled(self, enabled: bool) -> None:
         super().setEnabled(enabled)
         self._apply_hue(self.value())
-
-
-def _kelvin_handle_color(kelvin: float) -> QColor:
-    """Blackbody color (Tanner Helland approximation), softened to the same
-    saturation/brightness as the HueSlider handles."""
-    t = kelvin / 100.0
-    r = 255.0 if t <= 66 else 329.698727446 * (t - 60) ** -0.1332047592
-    g = 99.4708025861 * math.log(t) - 161.1195681661 if t <= 66 else 288.1221695283 * (t - 60) ** -0.0755148492
-    b = 255.0 if t >= 66 else 138.5177312231 * math.log(t - 10.0) - 305.0447927307
-    c = QColor(*(int(min(255.0, max(0.0, v))) for v in (r, g, b)))
-    if c.hue() < 0:
-        return QColor(210, 210, 210)
-    return QColor.fromHsv(c.hue(), min(c.saturation(), 200), 210)
 
 
 class KelvinSlider(CompactSlider):
@@ -662,8 +697,9 @@ class KelvinSlider(CompactSlider):
         return round(1e6 / (i / 10.0) / 10.0) * 10.0
 
     def _apply_temp(self, kelvin: float) -> None:
-        color = _kelvin_handle_color(kelvin).name() if self.isEnabled() else THEME.text_muted
-        self.slider.setStyleSheet(slider_handle_qss(color))
+        del kelvin  # the track carries the color, so the knob stays white
+        # Warm sits on the right: mired travel runs from blue to amber.
+        self.slider.set_track_gradient([THEME.temp_cool, THEME.temp_neutral, THEME.temp_warm])
 
     def _on_slider_changed(self, value: int) -> None:
         super()._on_slider_changed(value)
@@ -766,42 +802,35 @@ def _row_layout(widget: QWidget) -> QHBoxLayout | None:
 
 
 def align_slider_columns(root: QWidget) -> None:
-    """Give every CompactSlider under root the widest label and value among them, and every field
-    label the label column. A grouped row's label is shorter by the group's indent."""
+    """Give every CompactSlider under root the widest value, and every field label one column, so
+    the fields beside them start at one x and end where the tracks end."""
     sliders = root.findChildren(CompactSlider)
     if not sliders:
         return
     fields = [(f, row) for f in root.findChildren(FieldLabel) if (row := _row_layout(f)) is not None]
     for field, _ in fields:
         field.ensurePolished()
-    widths = [slider.natural_column_widths() for slider in sliders]
-    label_width = max(
-        [w[0] + _group_indent(s) for w, s in zip(widths, sliders)]
-        + [f.sizeHint().width() - f.contentsMargins().right() + _group_indent(f) for f, _ in fields]
-    )
-    value_width = max(w[1] for w in widths)
+    value_width = max(slider.natural_column_widths()[1] for slider in sliders)
     for slider in sliders:
-        slider.set_column_widths(label_width - _group_indent(slider), value_width)
-    # A field row spans the slider's label cell (edited dot and track gap included) and track; the value column stays clear.
-    slider_row = QWidget.layout(sliders[0])
-    margins = slider_row.contentsMargins()
-    trail = THEME.space_xs + sliders[0]._edited_dot.width() + slider_row.spacing()
+        slider.set_column_widths(0, value_width)
+    if not fields:
+        return
+    label_width = max(f.sizeHint().width() - f.contentsMargins().right() + _group_indent(f) for f, _ in fields)
+    margins = QWidget.layout(sliders[0]).contentsMargins()
     for field, row in fields:
-        pad = max(trail - max(row.spacing(), 0), 0)
-        field.setContentsMargins(0, 0, pad, 0)
-        field.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        field.setFixedWidth(margins.left() + label_width - _group_indent(field) + pad)
+        field.setContentsMargins(margins.left(), 0, THEME.space_md, 0)
+        field.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        field.setFixedWidth(margins.left() + label_width - _group_indent(field) + THEME.space_md)
         # A spacer, not a margin: it gives way in a narrow panel, so the row compacts instead of clipping.
         spacer = getattr(field, "value_spacer", None)
         if spacer is None:
             spacer = field.value_spacer = QSpacerItem(0, 0)
             row.addSpacerItem(spacer)
-        reserve = slider_row.spacing() + value_width + margins.right()
-        # A trailing widget marked value_column sits in the value column instead of narrowing the field.
+        reserve = margins.right()
+        # A trailing widget marked value_column ends where the track ends, as the field would.
         for k in range(row.count()):
             item = row.itemAt(k)
             if item.widget() is not None and item.widget().property("value_column"):
-                # The item's hint, not the widget's: it honors a fixed size.
                 reserve -= item.sizeHint().width() + row.spacing()
         spacer.changeSize(max(reserve, 0), 0, QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
         row.invalidate()

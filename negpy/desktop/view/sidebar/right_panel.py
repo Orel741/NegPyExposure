@@ -21,8 +21,10 @@ from negpy.desktop.view.sidebar.library_tree import LibraryTree
 from negpy.desktop.view.sidebar.metadata import MetadataSidebar
 from negpy.desktop.view.styles.color_vision import palette_for
 from negpy.desktop.view.styles.templates import (
+    BOTTOM_BAR_HEIGHT,
     ICON_BUTTON_WIDTH,
     clipping_sweep,
+    glass_card,
     gradient_icon,
     icon_button,
     labeled_action,
@@ -84,7 +86,7 @@ class RightPanel(QWidget):
     def _init_ui(self) -> None:
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(THEME.space_lg)
+        layout.setSpacing(THEME.space_xl)
 
         def wrap_scroll(widget: QWidget) -> QScrollArea:
             scroll = QScrollArea()
@@ -133,8 +135,8 @@ class RightPanel(QWidget):
             self.controller.session.repo, tr("Histogram"), "histogram", cp.rgb_histogram, "fa5s.chart-bar", collapsible=False
         )
 
-        layout.addWidget(self.histogram_section)
-        layout.addWidget(frame_page, 1)
+        layout.addWidget(glass_card(self.histogram_section, margins=THEME.space_sm))
+        layout.addWidget(glass_card(frame_page, stretch=0, margins=THEME.space_lg), 1)
         layout.addWidget(self._build_action_bar())
 
         self.apply_shortcut_tooltips()
@@ -155,13 +157,16 @@ class RightPanel(QWidget):
         self.sync_btn.clicked.connect(lambda: open_apply_dialog(self, session))
         self.reset_btn.clicked.connect(session.reset_settings)
 
-        bar = QWidget()
-        bar.setObjectName("action_bar")
-        row = QHBoxLayout(bar)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(THEME.space_sm)
+        bar = glass_card()
+        bar.setFixedHeight(BOTTOM_BAR_HEIGHT)
+        row = QHBoxLayout()
+        row.setSpacing(THEME.space_lg)
         for btn in (self.copy_btn, self.paste_btn, self.sync_btn, self.reset_btn):
+            btn.setProperty("bar", True)
             row.addWidget(btn, 1)
+        column = bar.layout()
+        assert isinstance(column, QVBoxLayout)
+        column.addLayout(row)
         return bar
 
     def _build_frame_page(self, wrap_scroll) -> QWidget:
@@ -316,7 +321,7 @@ class RightPanel(QWidget):
         self._active_index = 0
 
         for i, (key, label, tooltip, content, section_attrs) in enumerate(tab_specs):
-            btn = PanelTab(_TAB_ICONS[key], label)
+            btn = PanelTab(_TAB_ICONS[key], label, text_only=True)
             btn.setToolTip(tooltip)
             btn.clicked.connect(lambda _checked=False, idx=i: self._switch_tab(idx))
             self.switcher.add_button(btn, tooltip)

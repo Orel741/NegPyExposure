@@ -92,8 +92,8 @@ class CollapsibleSection(QWidget):
         self.toggle_button.setProperty("overlay", "true" if background_widget else "false")
 
         btn_layout = QHBoxLayout(self.toggle_button)
-        btn_layout.setContentsMargins(THEME.space_xl, THEME.space_lg, THEME.space_xl, THEME.space_lg)
-        btn_layout.setSpacing(10)
+        btn_layout.setContentsMargins(THEME.space_sm, THEME.space_sm, THEME.space_sm, THEME.space_sm)
+        btn_layout.setSpacing(THEME.space_lg)
         # Kept typed: toggle_button.layout() widens to QLayout | None.
         self._header_row = btn_layout
 
@@ -107,16 +107,16 @@ class CollapsibleSection(QWidget):
             self.select_box.clicked.connect(self._on_select_clicked)
             btn_layout.addWidget(self.select_box)
 
+        # A card's title stands alone, so the icon is kept only for a header without a title row.
         self.icon_label: Optional[QLabel] = None
-        if icon:
+        if icon and not title:
             self.icon_label = QLabel()
             self.icon_label.setPixmap(icon.pixmap(14, 14))
             btn_layout.addWidget(self.icon_label)
 
         self.title_label = QLabel(self._title_text)
-        self.title_label.setStyleSheet(
-            f"font-weight: {THEME.weight_semibold}; font-size: {THEME.font_size_header}px; letter-spacing: 0.01em; background: transparent;"
-        )
+        # Styled by QLabel#section_title in modern_dark.qss: a caption inside a main window card.
+        self.title_label.setObjectName("section_title")
         btn_layout.addWidget(self.title_label)
 
         btn_layout.addStretch()
@@ -174,8 +174,8 @@ class CollapsibleSection(QWidget):
         self.content_area = QFrame(self)
         self.content_area.setObjectName("collapsible_content")
         self.content_layout = QVBoxLayout(self.content_area)
-        self.content_layout.setContentsMargins(THEME.space_xl, THEME.space_sm, THEME.space_xl, THEME.space_lg)  # same inset as header
-        self.content_layout.setSpacing(THEME.space_sm)
+        self.content_layout.setContentsMargins(THEME.space_sm, THEME.space_xs, THEME.space_sm, THEME.space_lg)  # same inset as header
+        self.content_layout.setSpacing(THEME.space_md)
         self.content_area.setVisible(expanded)
 
         self.main_layout.addWidget(self.content_area)

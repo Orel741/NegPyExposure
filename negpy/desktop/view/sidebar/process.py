@@ -4,6 +4,8 @@ import math
 import os
 
 import numpy as np
+from PyQt6.QtCore import QRectF, Qt
+from PyQt6.QtGui import QColor, QPainter, QPen
 from PyQt6.QtWidgets import (
     QHBoxLayout,
     QVBoxLayout,
@@ -103,6 +105,40 @@ def _picked_densities(picked: tuple | None, roll: bool = False) -> str:
         return tr("Auto")
     values = channel_markup([f"{name} {-v:.2f}" for name, v in zip("RGB", picked)])
     return tr("Roll: {values}", values=values) if roll else tr("Picked: {values}", values=values)
+
+
+class FilmBaseSwatch(QWidget):
+    """A ring filled with the film base's own color, the orange mask the picked Dmin measured."""
+
+    SIZE = 40
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self.setFixedSize(self.SIZE, self.SIZE)
+        self._color: QColor | None = None
+
+    def set_picked(self, picked: tuple | None) -> None:
+        values = list(picked) if isinstance(picked, (tuple, list)) else []
+        if len(values) != 3:
+            self._color = None
+        else:
+            transmittance = [10.0 ** min(0.0, float(v)) for v in values]
+            top = max(transmittance)
+            self._color = QColor(*(round(255 * (t / top) ** (1 / 2.2)) for t in transmittance))
+        self.update()
+
+    def paintEvent(self, event) -> None:
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        ring = QRectF(self.rect()).adjusted(1.5, 1.5, -1.5, -1.5)
+        p.setPen(QPen(QColor(THEME.bg_primary), 2.5))
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawEllipse(ring)
+        if self._color is not None:
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(self._color)
+            p.drawEllipse(ring.adjusted(4, 4, -4, -4))
+        p.end()
 
 
 class ProcessSidebar(BaseSidebar):
@@ -230,6 +266,7 @@ class ProcessSidebar(BaseSidebar):
             tr("Clear Dmax: measure the white point automatically again."),
         )
         self.dmin_hint = hint_label("")
+        self.dmin_swatch = FilmBaseSwatch()
         self.dmax_hint = hint_label("")
         pick_row, self.pick_fold = group_fold(
             "metering_picks", tr("Pick by Hand"), self.dmin_btn, self.dmin_hint, self.dmax_btn, self.dmax_hint
@@ -549,6 +586,7 @@ class ProcessSidebar(BaseSidebar):
                 hint.setText(_picked_densities(picked))
             if roll_dmin is not None:
                 self.dmin_hint.setText(_picked_densities(roll_dmin, roll=True))
+            self.dmin_swatch.set_picked(conf.manual_dmin or roll_dmin)
             if rides:
                 self.dmax_hint.setText(tr("Off while this frame prints on the roll average: turn off Luma and Color to pick by hand."))
 

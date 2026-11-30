@@ -1582,10 +1582,13 @@ class MiniRGBHistogramWidget(QWidget):
             self.update()
             return
         self._channels = {}
-        for idx, key in ((0, "r"), (1, "g"), (2, "b")):
-            row = buffer[idx].astype(float)
-            max_val = float(row.max())
-            self._channels[key] = (row / max_val).tolist() if max_val > 0 else []
+        # A light blur and a peak that ignores the tallest spikes, so the three curves read as soft hills.
+        kernel = np.exp(-0.5 * (np.arange(-6, 7) / 2.5) ** 2)
+        kernel /= kernel.sum()
+        rows = [np.convolve(np.pad(buffer[idx].astype(float), 6, mode="edge"), kernel, mode="valid") for idx in range(3)]
+        peak = max(float(np.percentile(np.concatenate(rows), 99.5)), 1e-9)
+        for row, key in zip(rows, ("r", "g", "b")):
+            self._channels[key] = np.clip(row / peak, 0.0, 1.0).tolist() if row.max() > 0 else []
         self.update()
 
     def paintEvent(self, event) -> None:
@@ -1593,24 +1596,35 @@ class MiniRGBHistogramWidget(QWidget):
             return
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(Qt.PenStyle.NoPen)
         w = self.width()
-        h = self.height()
-        colors = {"r": THEME.channel_red, "g": THEME.channel_green, "b": THEME.channel_blue}
+        h = self.height() - 1
+        top = THEME.space_sm
+        colors = {"r": THEME.channel_red_text, "g": THEME.channel_green_text, "b": THEME.channel_blue_text}
         for key, data in self._channels.items():
             if not data:
                 continue
-            path = QPainterPath()
-            path.moveTo(0, h)
+            curve = QPainterPath()
             step = w / (len(data) - 1)
-            for i, val in enumerate(data):
-                path.lineTo(i * step, h - val * h)
-            path.lineTo(w, h)
-            path.closeSubpath()
+            curve.moveTo(0, h - data[0] * (h - top))
+            for i in range(1, len(data)):
+                curve.lineTo(i * step, h - data[i] * (h - top))
+            fill = QPainterPath(curve)
+            fill.lineTo(w, h)
+            fill.lineTo(0, h)
+            fill.closeSubpath()
             c = QColor(colors[key])
-            c.setAlpha(120)
-            painter.setBrush(QBrush(c))
-            painter.drawPath(path)
+            gradient = QLinearGradient(0, top, 0, h)
+            c.setAlpha(110)
+            gradient.setColorAt(0.0, c)
+            c.setAlpha(10)
+            gradient.setColorAt(1.0, c)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QBrush(gradient))
+            painter.drawPath(fill)
+            c.setAlpha(200)
+            painter.setPen(QPen(c, 1.2))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.drawPath(curve)
 
 
 class MiniCurveWidget(QWidget):

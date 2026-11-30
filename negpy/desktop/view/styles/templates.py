@@ -11,6 +11,7 @@ from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDialogButtonBox,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QProgressBar,
@@ -20,6 +21,7 @@ from PyQt6.QtWidgets import (
     QStyle,
     QStyleOptionButton,
     QStylePainter,
+    QVBoxLayout,
     QWidget,
 )
 
@@ -71,7 +73,7 @@ SCAN_BUTTON_HEIGHT = 40
 # with the row's own vertical padding.
 HEADER_BUTTON_SIZE = 24
 HEADER_ICON_SIZE = 13
-HEADER_HEIGHT = 40
+HEADER_HEIGHT = 32
 # The section toolbars (Film Strip, Library): one height and one icon size, so the two
 # rows read as one control set.
 TOOLBAR_BUTTON_HEIGHT = 28
@@ -669,9 +671,9 @@ def section_subheader(text: str) -> QLabel:
     lbl = QLabel(tr(text).upper())
     lbl.setWordWrap(True)
     lbl.setStyleSheet(
-        f"font-size: {THEME.font_size_base}px; "
-        f"color: {THEME.text_secondary}; "
-        f"font-weight: {THEME.weight_semibold}; "
+        f"font-size: {THEME.font_size_small}px; "
+        f"color: {THEME.text_hint}; "
+        f"font-weight: {THEME.weight_medium}; "
         f"margin-top: {THEME.space_xl}px;"
     )
     return lbl
@@ -679,7 +681,7 @@ def section_subheader(text: str) -> QLabel:
 
 def field_label_qss() -> str:
     """Style for labels sitting next to a combo/entry field (muted, semibold)."""
-    return f"font-size: {THEME.font_size_base}px; color: {THEME.text_secondary}; font-weight: {THEME.weight_semibold};"
+    return f"font-size: {THEME.font_size_small}px; color: {THEME.text_secondary}; font-weight: {THEME.weight_regular};"
 
 
 class FieldLabel(QLabel):
@@ -716,12 +718,12 @@ def tool_toggle_qss(icon_only: bool = False, align_left: bool = False) -> str:
 
 
 def slider_label_qss(color: str) -> str:
-    return f"font-size: {THEME.font_size_base}px; color: {color};"
+    return f"font-size: {THEME.font_size_small}px; color: {color};"
 
 
 def slider_value_qss() -> str:
     return (
-        f"QDoubleSpinBox {{font-size: {THEME.font_size_base}px; color: {THEME.text_primary}; background: transparent;"
+        f"QDoubleSpinBox {{font-size: {THEME.font_size_small}px; color: {THEME.text_hint}; background: transparent;"
         " border: none; border-bottom: 1px solid transparent; padding: 0px;}"
         f"QDoubleSpinBox:hover {{border-bottom: 1px solid {THEME.border_hover};}}"
         f"QDoubleSpinBox:focus {{border-bottom: 1px solid {THEME.border_focus};}}"
@@ -732,3 +734,20 @@ def slider_value_qss() -> str:
 def slider_handle_qss(color: str) -> str:
     """Recolors the handle only; geometry cascades from the app-wide QSlider style."""
     return f"QSlider::handle:horizontal {{background: {color};}}"
+
+
+# Every column of the main window ends in a bar of this height: Import and Export, the Film Strip, Copy to Reset.
+BOTTOM_BAR_HEIGHT = 96
+
+
+def glass_card(*items: QWidget, stretch: int = -1, margins: int = THEME.space_xl, spacing: int = THEME.space_xl) -> QFrame:
+    """A floating rounded card of the main window, glass over the photo's colors behind it.
+    The item at index *stretch* takes the spare height."""
+    card = QFrame()
+    card.setObjectName("glass_card")
+    layout = QVBoxLayout(card)
+    layout.setContentsMargins(margins, margins, margins, margins)
+    layout.setSpacing(spacing)
+    for k, item in enumerate(items):
+        layout.addWidget(item, 1 if k == stretch else 0)
+    return card

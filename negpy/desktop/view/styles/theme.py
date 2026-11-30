@@ -14,6 +14,8 @@ class ThemeConfig:
     font_size_base: int = 13
     font_size_header: int = 14
     font_size_title: int = 16
+    # The large Exposure figure over the Tone card's sliders.
+    font_size_readout: int = 30
     # Chart axis and swatch captions only: the one size below the reading scale.
     font_size_micro: int = 9
 
@@ -33,6 +35,13 @@ class ThemeConfig:
     bg_checked: str = "#4F3122"
     bg_checked_hover: str = "#613922"
     border_checked: str = "#B35A1C"
+    # The raised chip of the right panel's tab strip, a neutral step over its track.
+    bg_segment: str = "#2A2F3C"
+    # The main window's floating cards (styles/templates.glass_card) and their thin edge.
+    glass_bg: str = "#8F111521"
+    glass_edge: str = "#14FFFFFF"
+    # A button resting on a card: a faint white lift over the glass.
+    surface_button: str = "#0AFFFFFF"
     border_checked_hover: str = "#F07B24"
     # The primary action: the strongest button on a panel.
     bg_primary: str = "#F07B24"
@@ -52,6 +61,18 @@ class ThemeConfig:
     border_focus: str = "#8A93A6"
     border_indicator: str = "#454C5E"
     slider_disabled: str = "#5A5D66"
+    # The slider: a thin translucent track, an accent fill from the anchor, a white knob on a soft shadow.
+    slider_track: str = "#1FFFFFFF"
+    slider_fill: str = "#F07B24"
+    slider_knob: str = "#FFFFFF"
+    slider_shadow: str = "#66000000"
+    # Temperature and Tint tracks: cool to warm, green to magenta.
+    temp_cool: str = "#4C7BD9"
+    temp_neutral: str = "#D9D3C4"
+    temp_warm: str = "#E3A247"
+    tint_green: str = "#4FB06A"
+    tint_neutral: str = "#D2D2D2"
+    tint_magenta: str = "#C25AB8"
     text_on_accent: str = "#FFFFFF"
     # The label and icon on the orange primary fill, where white reads too faint.
     text_on_primary: str = "#1C0D02"
@@ -126,7 +147,7 @@ class ThemeConfig:
 
     # Canvas background swatches, equal CIE L* steps from black to white.
     canvas_bg_black: str = "#070707"
-    canvas_bg_dark_grey: str = "#1A1F2B"
+    canvas_bg_dark_grey: str = "#0E121C"
     canvas_bg_mid_grey: str = "#6F6F6F"
     canvas_bg_light_grey: str = "#AAAAAA"
     canvas_bg_white: str = "#E8E8E8"

@@ -1,7 +1,7 @@
 """The right panel's tabs."""
 
 from PyQt6.QtCore import QPointF, QRect, QRectF, Qt
-from PyQt6.QtGui import QColor, QFont, QFontMetrics, QIcon, QPainter, QPen
+from PyQt6.QtGui import QColor, QFont, QFontMetrics, QIcon, QPainter
 from PyQt6.QtWidgets import QAbstractButton
 import qtawesome as qta
 
@@ -27,7 +27,17 @@ class PanelTab(QAbstractButton):
 
     ICON_ONLY_WIDTH = 38
 
-    def __init__(self, icon: str, text: str, *, stacked: bool = False, icon_only: bool = False, divider: bool = False, parent=None) -> None:
+    def __init__(
+        self,
+        icon: str,
+        text: str,
+        *,
+        stacked: bool = False,
+        icon_only: bool = False,
+        text_only: bool = False,
+        divider: bool = False,
+        parent=None,
+    ) -> None:
         super().__init__(parent)
         self.setCheckable(True)
         self.setText(text)
@@ -35,6 +45,7 @@ class PanelTab(QAbstractButton):
         self.setAttribute(Qt.WidgetAttribute.WA_Hover)
         self._stacked = stacked
         self._icon_only = icon_only
+        self._text_only = text_only
         self._divider = divider
         self._marked = False
         self.setIcon(
@@ -71,13 +82,15 @@ class PanelTab(QAbstractButton):
         checked, hover = self.isChecked(), self.underMouse()
         if self._divider:
             p.fillRect(0, THEME.space_xl, 1, h - 2 * THEME.space_xl, QColor(THEME.border_primary))
-        # The chip of a segmented control's current choice; hover takes its hover tint.
+        # The raised chip of a segmented control's current choice; hover takes a faint tint.
         pad_x, pad_y = THEME.space_xs + 0.5, THEME.space_sm + 0.5
         chip = QRectF(0, 0, w, h).adjusted(pad_x, pad_y, -pad_x, -pad_y)
-        radius = THEME.radius_lg - pad_x / 2
+        radius = THEME.radius_md
         if checked:
-            p.setPen(QPen(QColor(THEME.border_checked), 1))
-            p.setBrush(QColor(THEME.bg_checked))
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QColor(THEME.slider_shadow))
+            p.drawRoundedRect(chip.translated(0, 1), radius, radius)
+            p.setBrush(QColor(THEME.bg_segment))
             p.drawRoundedRect(chip, radius, radius)
         elif hover:
             p.setPen(Qt.PenStyle.NoPen)
@@ -87,7 +100,10 @@ class PanelTab(QAbstractButton):
         font = _font(checked)
         fm = QFontMetrics(font)
         text_w = 0 if self._icon_only else fm.horizontalAdvance(self.text())
-        if self._stacked:
+        if self._text_only:
+            icon_rect = QRect()
+            text_rect = QRect((w - text_w) // 2, (h - fm.height()) // 2, text_w, fm.height())
+        elif self._stacked:
             size = _STACKED_ICON
             top = (h - size - THEME.space_xs - fm.height()) // 2
             icon_rect = QRect((w - size) // 2, top, size, size)
@@ -98,7 +114,9 @@ class PanelTab(QAbstractButton):
             icon_rect = QRect(left, (h - size) // 2, size, size)
             text_rect = QRect(left + size + THEME.space_md, (h - fm.height()) // 2, text_w, fm.height())
         mode = QIcon.Mode.Active if hover else QIcon.Mode.Normal
-        self.icon().paint(p, icon_rect, Qt.AlignmentFlag.AlignCenter, mode, QIcon.State.On if checked else QIcon.State.Off)
+        if not self._text_only:
+            state = QIcon.State.On if checked else QIcon.State.Off
+            self.icon().paint(p, icon_rect, Qt.AlignmentFlag.AlignCenter, mode, state)
         if text_w:
             p.setFont(font)
             p.setPen(QColor(THEME.text_primary if checked or hover else THEME.text_hint))

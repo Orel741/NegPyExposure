@@ -5,6 +5,7 @@ from negpy.desktop.session import ToolMode
 from negpy.desktop.view.shortcut_registry import tooltip_with_shortcut
 from negpy.desktop.view.sidebar.base import BaseSidebar, SliderPage
 from negpy.desktop.view.styles.templates import ICON_BUTTON_WIDTH, RING_AROUND_SWEEP, field_row, gradient_icon, wrap_tooltip
+from negpy.desktop.view.styles.theme import THEME
 from negpy.desktop.view.widgets.collapsible import hidden_by_gating
 from negpy.desktop.view.widgets.retired import retire
 from negpy.desktop.view.widgets.segmented_choice import SegmentedChoice
@@ -80,6 +81,7 @@ class ColorSidebar(BaseSidebar):
         # Tint moves the Magenta and Yellow pair across the Temperature line, so the two never fight.
         self.tint_slider = CompactSlider(tr("Tint"), -1.0, 1.0, wb_to_tint(conf.wb_magenta, conf.wb_yellow), has_neutral=True)
         self.tint_slider.setToolTip(tr("Tint: moves the colors toward green or toward magenta."))
+        self.tint_slider.slider.set_track_gradient([THEME.tint_green, THEME.tint_neutral, THEME.tint_magenta])
         color_col.addWidget(self.tint_slider)
         self._saturation_index = color_col.count()
 

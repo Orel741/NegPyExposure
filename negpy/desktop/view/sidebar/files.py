@@ -1382,7 +1382,7 @@ class _FilmStripView(_FilmGridView):
 
     # The space above and below the film lies inside the cells, as the Light Table's row gap does,
     # so a scene's name chip on the film's top edge fits.
-    STRIP_GAP = 2 * THEME.space_xl
+    STRIP_GAP = 2 * THEME.space_md
     DRAG_SELECTS = True
 
     def __init__(self, parent=None) -> None:
@@ -1400,7 +1400,8 @@ class _FilmStripView(_FilmGridView):
     def _table_qss(self, color: str) -> str:
         return (
             super()._table_qss(color)
-            + f"QScrollBar:horizontal {{ background: {color}; }}"
+            + f"QScrollBar:horizontal {{ background: {color}; height: {THEME.space_sm}px; }}"
+            + f"QScrollBar::handle:horizontal {{ background: {THEME.border_hover}; border-radius: {THEME.space_xs}px; min-width: 24px; }}"
             + "QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal { background: none; }"
         )
 

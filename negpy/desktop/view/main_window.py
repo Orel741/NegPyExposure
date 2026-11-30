@@ -35,9 +35,9 @@ from negpy.desktop.view.shortcut_registry import tooltip_with_shortcut
 from negpy.desktop.view.sidebar.custom_routing_dialog import CustomRoutingDialog
 from negpy.desktop.view.sidebar.pick_better_window import PickBetterWindow
 from negpy.desktop.view.sidebar.right_panel import RightPanel
-from negpy.desktop.view.sidebar.files import FileBrowser, table_color
+from negpy.desktop.view.sidebar.files import FileBrowser
 from negpy.desktop.view.update_notice import UpdateNotice
-from negpy.desktop.view.styles.templates import hint_label, labeled_action
+from negpy.desktop.view.styles.templates import BOTTOM_BAR_HEIGHT, glass_card, hint_label, labeled_action
 from negpy.desktop.view.styles.theme import THEME
 from negpy.desktop.view.widgets.collapsible import fit_pane
 from negpy.desktop.view.widgets.command_palette import CommandPalette, FindField
@@ -144,7 +144,7 @@ class _EmptyStateOverlay(QWidget):
 
 
 # (canvas, Film Strip) heights until the splitter is first dragged; Qt scales them to the window.
-_STRIP_DEFAULT_SPLIT = (700, 300)
+_STRIP_DEFAULT_SPLIT = (800, BOTTOM_BAR_HEIGHT)
 _CANVAS_MIN_HEIGHT = 120
 _LOADING_MESSAGE = tr("Processing…")
 # The Film Strip section's key, so a strip folded before keeps its fold.
@@ -275,7 +275,7 @@ class MainWindow(QMainWindow):
 
     def _init_ui(self) -> None:
         """Setup widgets and layout."""
-        self.setContentsMargins(THEME.space_lg, THEME.space_lg, THEME.space_lg, THEME.space_lg)
+        self.setContentsMargins(THEME.space_2xl, THEME.space_2xl, THEME.space_2xl, THEME.space_2xl)
 
         self.central_widget = QWidget()
         self.central_layout = QVBoxLayout(self.central_widget)
@@ -327,21 +327,18 @@ class MainWindow(QMainWindow):
         self.central_splitter.addWidget(self.reference_pane)
         self.central_splitter.addWidget(self.central_column)
         self.central_splitter.setCollapsible(1, False)
-        # The Film Strip under the canvas, the toolbar at the window's bottom: the splitter sets the
-        # strip's height, the toolbar's chevron collapses it.
+        # The canvas card holds the photo and the toolbar; the Film Strip card under it ends level
+        # with the side columns' bottom bars. The splitter sets the strip's height, the toolbar's chevron collapses it.
         self.file_browser = FileBrowser(self.controller)
         self.toolbar.set_roll_row(self.file_browser.roll_row)
-        self.strip_pane = QWidget()
-        pane_layout = QVBoxLayout(self.strip_pane)
-        pane_layout.setContentsMargins(0, 0, 0, 0)
-        pane_layout.setSpacing(0)
-        pane_layout.addWidget(self.file_browser, 1)
-        pane_layout.addWidget(self.toolbar)
+        self.canvas_card = glass_card(self.central_splitter, self.toolbar, stretch=0, margins=THEME.space_lg, spacing=0)
+        self.canvas_card.setProperty("canvas", True)
+        self.strip_pane = glass_card(self.file_browser, stretch=0, margins=THEME.space_md, spacing=0)
         self.strip_splitter = QSplitter(Qt.Orientation.Vertical)
         self.strip_splitter.setObjectName("strip_splitter")
-        self._strip_handle_width = self.strip_splitter.handleWidth()
+        self._strip_handle_width = THEME.space_xl
         self._sync_strip_handle()
-        self.strip_splitter.addWidget(self.central_splitter)
+        self.strip_splitter.addWidget(self.canvas_card)
         self.strip_splitter.addWidget(self.strip_pane)
         self.strip_splitter.setCollapsible(0, False)
         self.strip_splitter.setCollapsible(1, False)
@@ -368,7 +365,7 @@ class MainWindow(QMainWindow):
         )
         body = QHBoxLayout()
         body.setContentsMargins(0, 0, 0, 0)
-        body.setSpacing(THEME.space_lg)
+        body.setSpacing(THEME.space_xl)
         body.addWidget(self.left_panel)
         body.addWidget(self.strip_splitter, 1)
         self.central_layout.addLayout(body, 1)
@@ -401,7 +398,7 @@ class MainWindow(QMainWindow):
             self.restoreState(QByteArray.fromBase64(saved_docks.encode("ascii")))
         # The visibility keys are what the toggles write, so they win over the dock snapshot.
         self.drawer.setVisible(repo.get_global_setting("panel_right_visible", True))
-        saved_strip = repo.get_global_setting("film_strip_splitter_sizes")
+        saved_strip = repo.get_global_setting("film_strip_card_sizes")
         if isinstance(saved_strip, list) and len(saved_strip) == 2:
             self.strip_splitter.setSizes([int(s) for s in saved_strip])
         else:
@@ -490,18 +487,18 @@ class MainWindow(QMainWindow):
         expanding gives back the height it had open."""
         # Collapsed, the canvas sits on the toolbar with no handle between.
         self.strip_splitter.setHandleWidth(self._strip_handle_width if expanded else 0)
-        fit_pane(self.strip_splitter, 1, expanded, self._strip_open_height, self.toolbar.sizeHint().height(), _CANVAS_MIN_HEIGHT)
+        fit_pane(self.strip_splitter, 1, expanded, self._strip_open_height, 0, _CANVAS_MIN_HEIGHT)
 
     def _sync_strip_handle(self) -> None:
-        """The handle above the strip takes the table's color and no grip, so it reads as the strip's top edge."""
-        color = table_color(self.state.canvas_bg_index)
-        self.strip_splitter.setStyleSheet(f"QSplitter#strip_splitter::handle {{ background: {color}; }}")
+        """The handle is the gap between the canvas card and the strip card, with no grip."""
+        self.strip_splitter.setHandleWidth(THEME.space_xl)
+        self.strip_splitter.setStyleSheet("QSplitter#strip_splitter::handle { background: transparent; }")
 
     def _on_strip_splitter_moved(self, *_args) -> None:
         if not self.film_strip_expanded():
             return
         self._strip_open_height = self.strip_splitter.sizes()[1]
-        self.controller.session.repo.save_global_setting("film_strip_splitter_sizes", self.strip_splitter.sizes())
+        self.controller.session.repo.save_global_setting("film_strip_card_sizes", self.strip_splitter.sizes())
 
     def film_strip_expanded(self) -> bool:
         return not self.file_browser.isHidden()

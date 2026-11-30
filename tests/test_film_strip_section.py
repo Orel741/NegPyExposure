@@ -38,14 +38,14 @@ def win(qapp):
     splitter.hide()
 
 
-def test_a_collapsed_strip_is_its_toolbar_and_the_canvas_takes_the_rest(win, qapp):
+def test_a_collapsed_strip_folds_away_and_the_canvas_takes_the_rest(win, qapp):
     before = win.strip_splitter.sizes()
     handle = win.strip_splitter.handleWidth()
 
     MainWindow.toggle_film_strip(win)
     qapp.processEvents()
-    assert win.strip_splitter.handleWidth() == 0, "the canvas sits on the toolbar"
-    assert win.strip_splitter.sizes()[1] == 30
+    assert win.strip_splitter.handleWidth() == 0, "the canvas card takes the whole column"
+    assert win.strip_splitter.sizes()[1] == 0
     assert win.file_browser.isHidden()
     win.toolbar.set_strip_expanded.assert_called_with(False)
     win.controller.session.repo.save_global_setting.assert_called_with("section_expanded_frames", False)
@@ -57,12 +57,13 @@ def test_a_collapsed_strip_is_its_toolbar_and_the_canvas_takes_the_rest(win, qap
     assert not win.file_browser.isHidden()
 
 
-def test_the_handle_above_the_strip_takes_the_table_color(win):
-    from negpy.desktop.view.canvas.toolbar import CANVAS_COLORS
+def test_the_handle_above_the_strip_is_the_gap_between_two_cards(win):
+    from negpy.desktop.view.styles.theme import THEME
 
     MainWindow._sync_strip_handle(win)
 
-    assert f"background: {CANVAS_COLORS[0][0]}" in win.strip_splitter.styleSheet()
+    assert "background: transparent" in win.strip_splitter.styleSheet()
+    assert win.strip_splitter.handleWidth() == THEME.space_xl
 
 
 def test_only_an_open_strip_saves_its_height(win):
@@ -75,7 +76,7 @@ def test_only_an_open_strip_saves_its_height(win):
     win.set_film_strip_expanded(True)
     save.reset_mock()
     MainWindow._on_strip_splitter_moved(win)
-    save.assert_called_once_with("film_strip_splitter_sizes", win.strip_splitter.sizes())
+    save.assert_called_once_with("film_strip_card_sizes", win.strip_splitter.sizes())
 
 
 def test_the_filter_key_opens_the_roll_row_and_the_strip(win):

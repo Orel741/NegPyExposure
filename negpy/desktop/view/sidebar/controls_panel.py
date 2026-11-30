@@ -2,10 +2,13 @@ from negpy.kernel.system.i18n import tr
 from typing import Optional
 
 from PyQt6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
     QMenu,
     QWidget,
     QVBoxLayout,
 )
+import qtawesome as qta
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 
 from negpy.desktop.controller import AppController
@@ -64,6 +67,7 @@ from negpy.desktop.view.sidebar.toning import ToningSidebar
 from negpy.desktop.view.sidebar.retouch import RetouchSidebar
 from negpy.desktop.view.sidebar.local import LocalSidebar
 from negpy.desktop.view.sidebar.finish import FinishSidebar
+from negpy.desktop.view.widgets.retired import retire
 
 _DEMOSAIC_FIELDS = ("highlight_reconstruction",)
 # GeometryConfig is split across three cards: Crop and Geometry are this frame's own,
@@ -286,12 +290,19 @@ class ControlsPanel(QWidget):
         )
 
         # The first step of an edit: the clear film border sets the black point and color balance.
-        film_base_body = QWidget()
-        film_base_layout = QVBoxLayout(film_base_body)
-        film_base_layout.setContentsMargins(0, 0, 0, 0)
-        film_base_layout.setSpacing(THEME.space_sm)
-        film_base_layout.addWidget(self.process_sidebar.dmin_btn)
-        film_base_layout.addWidget(self.process_sidebar.dmin_hint)
+        film_base_body = QFrame()
+        # A property, not an object name: the section renames its content body.
+        film_base_body.setProperty("film_base", True)
+        film_base_layout = QHBoxLayout(film_base_body)
+        film_base_layout.setContentsMargins(THEME.space_xl, THEME.space_xl, THEME.space_xl, THEME.space_xl)
+        film_base_layout.setSpacing(THEME.space_xl)
+        film_base_layout.addWidget(self.process_sidebar.dmin_swatch)
+        film_base_layout.addWidget(self.process_sidebar.dmin_hint, 1)
+        dmin_btn = self.process_sidebar.dmin_btn
+        # The first step of the workflow, so the one orange call to action of the Adjust tab.
+        dmin_btn.setProperty("pick_primary", True)
+        dmin_btn.setIcon(qta.icon("fa5s.eye-dropper", color=THEME.text_on_primary))
+        film_base_layout.addWidget(dmin_btn)
         self.film_base_section = self._make_section(
             tr("Film Base"),
             "film_base",
@@ -343,7 +354,6 @@ class ControlsPanel(QWidget):
             "color",
             self.color_sidebar,
             icon_name="fa5s.palette",
-            background_widget=self.color_histogram,
         )
 
         self.tone_sidebar = ToneSidebar(self.controller)
@@ -353,8 +363,9 @@ class ControlsPanel(QWidget):
             "tone",
             self.tone_sidebar,
             icon_name="fa5s.sun",
-            background_widget=self.tone_histogram,
         )
+        # The cards sit under the panel's own histogram, so their header strips stay built but unseen.
+        retire(self, self.color_histogram, self.tone_histogram)
 
         self.paper_sidebar = PaperSidebar(self.controller)
         self.paper_curve = MiniCurveWidget()
