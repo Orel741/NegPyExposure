@@ -46,6 +46,11 @@ class ThemeConfig:
     # The primary action: the strongest button on a panel.
     bg_primary: str = "#F07B24"
     bg_primary_hover: str = "#FF9442"
+    # Sync on the right bar: an orange tint over glass (#AARRGGBB).
+    bar_accent_bg: str = "#33F07B24"
+    # The open roll's row in the Library (#AARRGGBB).
+    surface_button_open: str = "#14FFFFFF"
+    bar_accent_edge: str = "#66F07B24"
     # An edited card's frame-scope stripe and lit Frame icon; a roll-scope card takes border_checked_hover.
     border_scope_frame: str = "#5D4B24"
     # The dot on an edited control. A warning takes a sign in warn_amber, never a dot.

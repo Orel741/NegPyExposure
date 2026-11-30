@@ -85,9 +85,13 @@ TOOLBAR_ITEMS: tuple[ToolbarItem, ...] = (
     ToolbarItem("flip_h", tr("Geometry"), tr("Flip Horizontal")),
     ToolbarItem("flip_v", tr("Geometry"), tr("Flip Vertical")),
     ToolbarItem("tools", tr("Tools"), tr("Tools")),
+    ToolbarItem("crop", tr("Tools"), tr("Crop")),
+    ToolbarItem("level", tr("Tools"), tr("Level")),
     ToolbarItem("undo", tr("Edit"), tr("Undo")),
     ToolbarItem("redo", tr("Edit"), tr("Redo")),
     ToolbarItem("source", tr("View"), tr("Print or Peek")),
+    ToolbarItem("before_after", tr("View"), tr("Before / After")),
+    ToolbarItem("fit", tr("View"), tr("Fit")),
     ToolbarItem("average", tr("View"), tr("Roll Average")),
     ToolbarItem("overlays", tr("View"), tr("Overlays")),
     ToolbarItem("reference", tr("View"), tr("Reference View")),
@@ -107,21 +111,13 @@ TOOLBAR_ITEMS: tuple[ToolbarItem, ...] = (
 TOOLBAR_ITEM_BY_ID = {item.id: item for item in TOOLBAR_ITEMS}
 
 DEFAULT_TOOLBAR_IDS: tuple[str, ...] = (
-    "prev",
-    "position",
-    "next",
-    "zoom",
     "rot_l",
     "rot_r",
     "flip_h",
-    "flip_v",
-    "tools",
-    "undo",
-    "redo",
-    "source",
-    "average",
-    "export",
-    "overlays",
+    "crop",
+    "level",
+    "before_after",
+    "fit",
 )
 
 # Buttons folded into one menu control, so a stored row keeps what it showed.
@@ -138,7 +134,7 @@ _RETIRED_IDS = {
     "loupe": "overlays",
 }
 
-_TOOLBAR_SETTING_KEY = "toolbar_items"
+_TOOLBAR_SETTING_KEY = "toolbar_pill_items"
 
 # A new item reaches a stored row once, before its anchor (else last); the record keeps a removed one out.
 _ADDED_IDS = {"tools": "undo", "export": "overlays", "average": "export"}
@@ -147,6 +143,10 @@ _ADDED_SETTING_KEY = "toolbar_added_items"
 # A narrow bar hides these first to last; items not listed (menu actions put on the row) go
 # before them, from the end of the user's order.
 _COLLAPSE_ORDER = (
+    "fit",
+    "level",
+    "crop",
+    "before_after",
     "flip_v",
     "flip_h",
     "rot_r",
@@ -556,7 +556,7 @@ class ActionToolbar(QWidget):
             action.triggered.connect(lambda _checked=False, level=level: self.controller.set_canvas_info_level(level))
             self._info_actions.append(action)
         self._info_actions[0].setToolTip(tr("No corner pills"))
-        self._info_actions[1].setToolTip(tr("File name, scan size and film mode"))
+        self._info_actions[1].setToolTip(tr("File name and the frame's place in the roll"))
         self._info_actions[2].setToolTip(tr("Adds the frame's place in the strip, film, camera and lens, the proof and the export size"))
 
         # Opens the Roll Average row; checked while the frame uses an average.
@@ -648,6 +648,22 @@ class ActionToolbar(QWidget):
             self._show_shortcuts,
         )
 
+        # The pill's own shortcuts to the tools and views a scan needs most.
+        self.btn_crop = self._action_button(_icon("fa5s.crop-alt"), tr("Crop"), "manual_crop", lambda: self._arm_tool("manual_crop"))
+        self.btn_level = self._action_button(_icon("mdi6.angle-acute"), tr("Level"), "straighten", lambda: self._arm_tool("straighten"))
+        self.btn_before_after = self._action_button(
+            QIcon(),
+            tr("Before / After: split against the default conversion; drag the divider"),
+            "toggle_compare",
+            self.controller.toggle_compare,
+        )
+        self.btn_before_after.setText(tr("Before / After"))
+        self.btn_before_after.setCheckable(True)
+        self.btn_fit = self._action_button(QIcon(), tr("Fit to Window"), "fit_view", self._on_fit_clicked)
+        self.btn_fit.setText(tr("Fit"))
+        for btn in (self.btn_before_after, self.btn_fit):
+            btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
+
         self.btn_overflow = QToolButton()
         self.btn_overflow.setObjectName("toolbar_overflow")
         self.btn_overflow.setIcon(_icon("fa5s.ellipsis-h"))
@@ -656,6 +672,25 @@ class ActionToolbar(QWidget):
 
         overflow_menu = QMenu(self.btn_overflow)
         overflow_menu.setToolTipsVisible(True)  # so the GPU action can surface its backend/status
+
+        # The pill shows the photo's tools; the menu switches it to the roll's row and opens the panels.
+        mode_action = QWidgetAction(overflow_menu)
+        # Kept on self: the action does not own its widget's Python wrapper.
+        self._mode_holder = mode_holder = QWidget(overflow_menu)
+        mode_row = QHBoxLayout(mode_holder)
+        mode_row.setContentsMargins(THEME.space_md, THEME.space_sm, THEME.space_md, THEME.space_sm)
+        mode_row.addWidget(self.mode_switch)
+        mode_action.setDefaultWidget(mode_holder)
+        overflow_menu.addAction(mode_action)
+        light_table_menu_action = overflow_menu.addAction(_icon("fa5s.th"), tr("Light Table"), self._toggle_light_table)
+        self._menu_tip(light_table_menu_action, tr("Light Table: the whole roll in rows, in place of the canvas"), "toggle_light_table")
+        self._strip_action = overflow_menu.addAction(_icon("mdi6.filmstrip"), tr("Film Strip"))
+        self._menu_tip(self._strip_action, tr("Collapse or expand the Film Strip"), "toggle_film_strip")
+        self._strip_action.triggered.connect(self.btn_toggle_strip.click)
+        controls_action = overflow_menu.addAction(_icon("fa5s.sliders-h"), tr("Controls"))
+        self._menu_tip(controls_action, tr("Toggle Controls Panel"), "toggle_right_panel")
+        controls_action.triggered.connect(self.btn_toggle_right.click)
+        overflow_menu.addSeparator()
 
         # The menu holds every action, whatever the row shows at the current width.
         find_action = overflow_menu.addAction(_icon("fa5s.search"), tr("Find Control or Action…"), self._show_palette)
@@ -827,6 +862,10 @@ class ActionToolbar(QWidget):
             self.btn_palette,
             self.btn_preferences,
             self.btn_shortcuts,
+            self.btn_crop,
+            self.btn_level,
+            self.btn_before_after,
+            self.btn_fit,
             self.btn_overflow,
         ]
         for btn in standard_buttons:
@@ -867,9 +906,13 @@ class ActionToolbar(QWidget):
             "flip_h": self.btn_flip_h,
             "flip_v": self.btn_flip_v,
             "tools": self.btn_tools,
+            "crop": self.btn_crop,
+            "level": self.btn_level,
             "undo": self.btn_undo,
             "redo": self.btn_redo,
             "source": self.source_choice,
+            "before_after": self.btn_before_after,
+            "fit": self.btn_fit,
             "average": self.btn_average,
             "overlays": self.overlays_menu,
             "reference": self.btn_reference,
@@ -885,6 +928,11 @@ class ActionToolbar(QWidget):
             "shortcuts": self.btn_shortcuts,
             "export": self.export_split,
         }
+        # Every item has a parent from the start, on the row or not: a parentless one is freed by
+        # Python apart from the menus and action groups the bar owns.
+        for widget in self._row_widgets.values():
+            widget.setParent(self._view_row)
+            widget.hide()
         self._row_sequence: list[tuple[QWidget, bool]] = []
         self._available_width = 0
         self._zoom_percent = 100
@@ -897,12 +945,16 @@ class ActionToolbar(QWidget):
         self._build_average_row(v_layout)
         self._build_light_table_row(v_layout, icon_size, rotate_icon_size, btn_height)
 
-        main_layout.addWidget(self.mode_switch)
+        # One pill centered on the canvas card: the row, then ⋯. The panel and strip toggles stay
+        # built for their shortcuts and the ⋯ menu.
+        main_layout.addStretch(1)
+        main_layout.addWidget(self._rows)
         main_layout.addWidget(self._create_separator())
-        main_layout.addWidget(self._rows, 1)
-        main_layout.addWidget(self._create_separator())
-        for btn in (self.btn_light_table, self.btn_overflow, self.btn_toggle_right, self.btn_toggle_strip):
-            main_layout.addWidget(btn)
+        main_layout.addWidget(self.btn_overflow)
+        main_layout.addStretch(1)
+        for btn in (self.btn_light_table, self.btn_toggle_right, self.btn_toggle_strip):
+            btn.setParent(self)
+            btn.hide()
         self._adopt_row(self)
         self._sync_rows()
 
@@ -1467,6 +1519,7 @@ class ActionToolbar(QWidget):
             action.setChecked(bool(getattr(state, flag)))
         for flag, action in self._ov_view_actions.items():
             action.setChecked(bool(getattr(state, flag)))
+        self.btn_before_after.setChecked(bool(state.compare_mode))
         self._info_actions[state.canvas_info_level].setChecked(True)
 
     def _show_source(self, index: int) -> None:
@@ -1920,6 +1973,8 @@ class ActionToolbar(QWidget):
             layout.addWidget(widget)
             widget.setVisible(True)
             self._row_sequence.append((widget, False))
+        # An item put on the row later sits flat in the pill like the rest.
+        self._adopt_row(self._view_row)
         self._sync_separators()
 
     def _sync_separators(self) -> None:
@@ -2033,9 +2088,16 @@ class ActionToolbar(QWidget):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setPen(QPen(QColor(THEME.border_primary), 1))
         p.setBrush(QColor(THEME.bg_input))
+        rects = self._track_rects()
+        if not rects:
+            return
+        # One pill around every run, with the dividers inside it.
+        pill = QRect()
+        for rect in rects:
+            pill = pill.united(rect)
         pad = BAR_TRACK_PAD
-        for rect in self._track_rects():
-            p.drawRoundedRect(QRectF(rect).adjusted(-pad, -pad, pad, pad), THEME.radius_lg, THEME.radius_lg)
+        side = pad + THEME.space_xs
+        p.drawRoundedRect(QRectF(pill).adjusted(-side, -pad, side, pad), THEME.radius_lg, THEME.radius_lg)
 
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)

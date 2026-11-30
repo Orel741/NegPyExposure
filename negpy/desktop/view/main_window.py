@@ -40,7 +40,7 @@ from negpy.desktop.view.update_notice import UpdateNotice
 from negpy.desktop.view.styles.templates import BOTTOM_BAR_HEIGHT, glass_card, hint_label, labeled_action
 from negpy.desktop.view.styles.theme import THEME
 from negpy.desktop.view.widgets.collapsible import fit_pane
-from negpy.desktop.view.widgets.command_palette import CommandPalette, FindField
+from negpy.desktop.view.widgets.command_palette import CommandPalette
 from negpy.desktop.view.widgets.loading_overlay import LoadingOverlay
 from negpy.desktop.view.widgets.pinnable_dock import PinnableDockWidget
 from negpy.domain.models import AspectRatio
@@ -48,6 +48,7 @@ from negpy.infrastructure.gpu.resources import GPUTexture
 from negpy.kernel.image.logic import float_to_uint8
 from negpy.kernel.system.config import APP_CONFIG
 from negpy.kernel.system.logging import get_logger
+from negpy.services.assets import rolls
 from negpy.services.export.print import PrintService
 
 logger = get_logger(__name__)
@@ -74,6 +75,13 @@ def _clamp_geometry(
     x = min(max(sx, ax), ax + aw - w)
     y = min(max(sy, ay), ay + ah - h)
     return x, y, w, h
+
+
+def _no_title_bar() -> QWidget:
+    """The docked panel's title bar: none, so the panel's first card lines up with the canvas card."""
+    bar = QWidget()
+    bar.setFixedHeight(0)
+    return bar
 
 
 def _read_screen_icc(screen: object) -> Optional[bytes]:
@@ -347,13 +355,18 @@ class MainWindow(QMainWindow):
         self._strip_open_before_light_table = True
 
         self.setCentralWidget(self.central_widget)
+        from negpy.desktop.view.keyboard_shortcuts import _context_undo
+        from negpy.desktop.view.title_row import TitleRow
+
+        self.title_row = TitleRow(self.show_command_palette, lambda: _context_undo(self.controller), lambda: self.controller.session.redo())
+        self.setMenuWidget(self.title_row)
 
         self.drawer = PinnableDockWidget(
             tr("Controls"),
             self,
             pin_tooltip=tooltip_with_shortcut(tr("Dock controls panel to right"), "toggle_right_panel"),
             on_pin=self.dock_controls_panel,
-            docked_title=FindField(self.show_command_palette),
+            docked_title=_no_title_bar(),
         )
         self.drawer.setAllowedAreas(Qt.DockWidgetArea.LeftDockWidgetArea | Qt.DockWidgetArea.RightDockWidgetArea)
 
@@ -361,7 +374,10 @@ class MainWindow(QMainWindow):
         from negpy.desktop.view.sidebar.left_panel import LeftPanel
 
         self.left_panel = LeftPanel(
-            repo=self.controller.session.repo, library_tree=self.file_browser.library_tree, open_export=self.right_panel.open_export_dialog
+            repo=self.controller.session.repo,
+            library_tree=self.file_browser.library_tree,
+            open_export=self.right_panel.open_export_dialog,
+            file_browser=self.file_browser,
         )
         body = QHBoxLayout()
         body.setContentsMargins(0, 0, 0, 0)
@@ -419,6 +435,8 @@ class MainWindow(QMainWindow):
 
     def _update_title(self) -> None:
         state = self.controller.session.state
+        roll = rolls.roll_for_id(self.controller.session.repo, state.active_roll_id) if state.active_roll_id else None
+        self.title_row.set_roll((roll or {}).get("name", ""))
         if state.current_file_path:
             filename = os.path.basename(state.current_file_path)
             prefix = "● " if state.is_dirty else ""

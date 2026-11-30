@@ -5,6 +5,7 @@ import numpy as np
 from PyQt6.QtCore import QPoint, Qt, QTimer, pyqtSignal
 from PyQt6.QtWidgets import (
     QHBoxLayout,
+    QLabel,
     QScrollArea,
     QStackedWidget,
     QVBoxLayout,
@@ -12,6 +13,7 @@ from PyQt6.QtWidgets import (
 )
 
 from negpy.desktop.controller import AppController
+from negpy.features.metadata.exif_read import extract_scan_from_exif
 from negpy.desktop.view.shortcut_registry import tooltip_with_shortcut
 from negpy.desktop.view.sidebar.controls_panel import ControlsPanel
 from negpy.desktop.view.sidebar.export import ExportSidebar
@@ -91,6 +93,7 @@ class RightPanel(QWidget):
         def wrap_scroll(widget: QWidget) -> QScrollArea:
             scroll = QScrollArea()
             scroll.setWidgetResizable(True)
+            scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             scroll.setWidget(widget)
             return scroll
 
@@ -135,23 +138,36 @@ class RightPanel(QWidget):
             self.controller.session.repo, tr("Histogram"), "histogram", cp.rgb_histogram, "fa5s.chart-bar", collapsible=False
         )
 
+        # The cards read as plain captions over their controls, always open.
+        self.histogram_section.set_bare()
+        # The scan's own exposure, as the camera recorded it.
+        self.exif_caption = QLabel()
+        self.exif_caption.setObjectName("section_title")
+        self.histogram_section.add_header_widget(self.exif_caption)
+        for page in cp.pages:
+            for attr in page["sections"]:
+                getattr(cp, attr).set_bare(header=attr != "film_base_section")
+
         layout.addWidget(glass_card(self.histogram_section, margins=THEME.space_sm))
         layout.addWidget(glass_card(frame_page, stretch=0, margins=THEME.space_lg), 1)
         layout.addWidget(self._build_action_bar())
 
         self.apply_shortcut_tooltips()
 
+    def _update_exif_caption(self) -> None:
+        state = self.controller.state
+        exposure = extract_scan_from_exif(state.source_exif.get(state.current_file_hash)).exposure
+        self.exif_caption.setText(" · ".join(part for part in exposure.split("  ") if part))
+
     def _build_action_bar(self) -> QWidget:
         """Copy, Paste, Sync and Reset for the open frame, under the tabs."""
         from negpy.desktop.view.widgets.granular_settings_dialog import open_apply_dialog, open_paste_dialog
 
         session = self.controller.session
-        self.copy_btn = labeled_action("fa5s.copy", tr("Copy"), tr("Copy: keep this frame's settings to paste on other frames."))
-        self.paste_btn = labeled_action("fa5s.paste", tr("Paste…"), tr("Paste: choose the copied settings to put on the selected frames."))
-        self.sync_btn = labeled_action(
-            "fa5s.sync-alt", tr("Sync…"), tr("Sync: choose settings of this frame to put on other frames of the roll.")
-        )
-        self.reset_btn = labeled_action("fa5s.undo", tr("Reset"), tr("Reset: put this frame back to its default settings."))
+        self.copy_btn = labeled_action("", tr("Copy"), tr("Copy: keep this frame's settings to paste on other frames."))
+        self.paste_btn = labeled_action("", tr("Paste"), tr("Paste: choose the copied settings to put on the selected frames."))
+        self.sync_btn = labeled_action("", tr("Sync"), tr("Sync: choose settings of this frame to put on other frames of the roll."))
+        self.reset_btn = labeled_action("", tr("Reset"), tr("Reset: put this frame back to its default settings."))
         self.copy_btn.clicked.connect(lambda: session.copy_settings())
         self.paste_btn.clicked.connect(lambda: open_paste_dialog(self, self.controller))
         self.sync_btn.clicked.connect(lambda: open_apply_dialog(self, session))
@@ -164,6 +180,8 @@ class RightPanel(QWidget):
         for btn in (self.copy_btn, self.paste_btn, self.sync_btn, self.reset_btn):
             btn.setProperty("bar", True)
             row.addWidget(btn, 1)
+        # Sync is the bar's main step: it carries a frame's look to the rest of the roll.
+        self.sync_btn.setProperty("bar_accent", True)
         column = bar.layout()
         assert isinstance(column, QVBoxLayout)
         column.addLayout(row)
@@ -669,6 +687,7 @@ class RightPanel(QWidget):
 
     def _connect_signals(self) -> None:
         self.controller.image_updated.connect(self._update_analysis)
+        self.controller.image_updated.connect(self._update_exif_caption)
         self.controller.pixel_readout_rgb.connect(self.curve_widget.set_marker)
         self.controller.pixel_readout.connect(self._on_pixel_readout)
         self.controller.densitometer_readout.connect(self._on_densitometer)

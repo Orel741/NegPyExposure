@@ -59,9 +59,36 @@ def _make_toolbar() -> ActionToolbar:
 def _repo(stored, added=("tools", "export", "average")) -> MagicMock:
     """A stored row whose new items were already offered, unless *added* says otherwise."""
     repo = MagicMock()
-    settings = {"toolbar_items": stored, "toolbar_added_items": list(added)}
+    settings = {"toolbar_pill_items": stored, "toolbar_added_items": list(added)}
     repo.get_global_setting.side_effect = lambda key, default=None: settings.get(key, default)
     return repo
+
+
+# The long row a user can build, for the tests of how a row collapses.
+_FULL_ROW = [
+    "prev",
+    "position",
+    "next",
+    "zoom",
+    "rot_l",
+    "rot_r",
+    "flip_h",
+    "flip_v",
+    "tools",
+    "undo",
+    "redo",
+    "source",
+    "average",
+    "export",
+    "overlays",
+]
+
+
+def _make_full_toolbar() -> ActionToolbar:
+    tb = _make_toolbar()
+    tb._item_ids = list(_FULL_ROW)
+    tb._rebuild_row()
+    return tb
 
 
 def _visible_item_count(tb: ActionToolbar) -> int:
@@ -96,7 +123,7 @@ class TestCanvasToolbarResponsive(unittest.TestCase):
         from PyQt6.QtWidgets import QVBoxLayout, QWidget
 
         host = QWidget()
-        QVBoxLayout(host).addWidget(tb := _make_toolbar())
+        QVBoxLayout(host).addWidget(tb := _make_full_toolbar())
         host.resize(560, 60)
         host.show()
         QApplication.processEvents()
@@ -124,7 +151,7 @@ class TestCanvasToolbarResponsive(unittest.TestCase):
             self.assertGreaterEqual(nxt, prev)
 
     def test_anchors_and_core_controls_always_visible(self):
-        tb = _make_toolbar()
+        tb = _make_full_toolbar()
         tb.show()
         QApplication.processEvents()
 
@@ -134,11 +161,12 @@ class TestCanvasToolbarResponsive(unittest.TestCase):
             self.assertTrue(tb.btn_prev.isVisible())
             self.assertTrue(tb.btn_next.isVisible())
             self.assertTrue(tb.btn_overflow.isVisible())
-            self.assertTrue(tb.btn_toggle_strip.isVisible())
-            self.assertTrue(tb.btn_toggle_right.isVisible())
+            # The panel and strip toggles live in the ⋯ menu.
+            self.assertTrue(tb.btn_toggle_strip.isHidden())
+            self.assertTrue(tb.btn_toggle_right.isHidden())
 
     def test_full_width_shows_every_chosen_control(self):
-        tb = _make_toolbar()
+        tb = _make_full_toolbar()
         tb.show()
         QApplication.processEvents()
 
@@ -205,7 +233,7 @@ class TestCanvasToolbarResponsive(unittest.TestCase):
         top = tb.btn_overflow.menu().actions()
         submenus = {a.text(): a.menu() for a in top if a.menu() is not None}
         self.assertEqual(list(submenus), ["Tools", "View", "Help"])
-        self.assertLessEqual(len([a for a in top if not a.isSeparator()]), 20)
+        self.assertLessEqual(len([a for a in top if not a.isSeparator()]), 24)
 
         view = submenus["View"].actions()
         headers = [a.defaultWidget().text() for a in view if isinstance(a, QWidgetAction)]
@@ -299,7 +327,7 @@ class TestCanvasToolbarResponsive(unittest.TestCase):
                 self.assertTrue(action.isVisible(), f"{action.text()!r} hidden from overflow at width {canvas_w}")
 
     def test_narrow_canvas_still_shows_row_controls_via_overflow(self):
-        tb = _make_toolbar()
+        tb = _make_full_toolbar()
         tb.show()
         QApplication.processEvents()
 
@@ -344,7 +372,7 @@ class TestToolbarCustomization(unittest.TestCase):
         )
         migrated = ["prev", "position", "next", "zoom", "undo", "source", "overlays"]
         self.assertEqual(load_toolbar_items(repo), migrated)
-        repo.save_global_setting.assert_called_once_with("toolbar_items", migrated)
+        repo.save_global_setting.assert_called_once_with("toolbar_pill_items", migrated)
 
     def test_a_removed_frame_counter_stays_removed(self):
         repo = _repo(["prev", "next", "zoom"])
@@ -355,7 +383,7 @@ class TestToolbarCustomization(unittest.TestCase):
         repo = _repo(["prev", "undo", "redo"], added=("export", "average"))
         self.assertEqual(load_toolbar_items(repo), ["prev", "tools", "undo", "redo"])
         repo.save_global_settings.assert_called_once_with(
-            {"toolbar_items": ["prev", "tools", "undo", "redo"], "toolbar_added_items": ["average", "export", "tools"]}
+            {"toolbar_pill_items": ["prev", "tools", "undo", "redo"], "toolbar_added_items": ["average", "export", "tools"]}
         )
 
     def test_a_stored_row_gets_roll_average_once_before_export(self):
@@ -409,7 +437,7 @@ class TestToolbarCustomization(unittest.TestCase):
             self.assertFalse(visible[-1][1], f"row ends with a separator at width {canvas_w}")
 
     def test_collapse_keeps_navigation_zoom_and_view_longest(self):
-        tb = _make_toolbar()
+        tb = _make_full_toolbar()
         tb.show()
         QApplication.processEvents()
 
@@ -423,7 +451,7 @@ class TestToolbarCustomization(unittest.TestCase):
 
     def test_menu_actions_on_the_row_hide_before_the_stock_controls(self):
         tb = _make_toolbar()
-        tb._item_ids = ["copy", *DEFAULT_TOOLBAR_IDS]
+        tb._item_ids = ["copy", *_FULL_ROW]
         tb._rebuild_row()
         tb.show()
         QApplication.processEvents()
@@ -439,7 +467,7 @@ class TestToolbarCustomization(unittest.TestCase):
         tb.set_available_width(tb._bar_width() - 1)
         QApplication.processEvents()
         self.assertTrue(tb.btn_copy.isHidden())
-        self.assertTrue(all(not tb._row_widgets[i].isHidden() for i in DEFAULT_TOOLBAR_IDS))
+        self.assertTrue(all(not tb._row_widgets[i].isHidden() for i in _FULL_ROW))
 
     def test_every_item_can_be_put_on_the_row(self):
         tb = _make_toolbar()
@@ -466,7 +494,7 @@ class TestToolbarCustomization(unittest.TestCase):
             dialog.selected_ids.return_value = ["next", "prev"]
             tb.open_toolbar_editor()
 
-        tb.session.repo.save_global_setting.assert_called_once_with("toolbar_items", ["next", "prev"])
+        tb.session.repo.save_global_setting.assert_called_once_with("toolbar_pill_items", ["next", "prev"])
         self.assertEqual(_row_order(tb), ["next", "prev"])
 
     def test_a_cancelled_edit_changes_nothing(self):
@@ -724,9 +752,11 @@ class TestExportMirror(unittest.TestCase):
         repo = _repo(["source", "overlays"], added=("tools", "average"))
         self.assertEqual(load_toolbar_items(repo), ["source", "export", "overlays"])
 
-    def test_on_the_stock_row_and_hideable(self):
-        self.assertIn("export", DEFAULT_TOOLBAR_IDS)
+    def test_can_go_on_the_row_and_hides_when_narrow(self):
+        from negpy.desktop.view.canvas.toolbar import _COLLAPSE_ORDER
+
         self.assertIn("export", TOOLBAR_ITEM_BY_ID)
+        self.assertIn("export", _COLLAPSE_ORDER)
 
 
 class TestOverlaysMenu(unittest.TestCase):
@@ -938,7 +968,7 @@ class TestModes(unittest.TestCase):
         tb, row = self._with_roll_row()
         tb.reveal(row.button)
         self.assertEqual(tb.mode(), "roll")
-        tb.reveal(tb.btn_tools)
+        tb.reveal(tb.btn_crop)
         self.assertEqual(tb.mode(), "photo")
 
 
@@ -965,10 +995,10 @@ class TestToolsMenu(unittest.TestCase):
         headers = [a.defaultWidget().text() for a in tb.btn_tools.choice_menu.actions() if isinstance(a, QWidgetAction)]
         self.assertEqual(headers, ["ANALYSIS", "CROP", "STRAIGHTEN", "METERING", "FILTRATION", "DODGE & BURN", "RETOUCH", "LIGHT LEAK"])
 
-    def test_tools_is_on_the_stock_row_and_collapses(self):
+    def test_tools_can_go_on_the_row_and_collapses(self):
         from negpy.desktop.view.canvas.toolbar import _COLLAPSE_ORDER
 
-        self.assertIn("tools", DEFAULT_TOOLBAR_IDS)
+        self.assertIn("tools", TOOLBAR_ITEM_BY_ID)
         self.assertIn("tools", _COLLAPSE_ORDER)
 
     def test_an_item_runs_the_tools_shortcut_action(self):
@@ -1129,7 +1159,7 @@ def test_each_run_of_buttons_sits_flat_in_one_track():
     from PyQt6.QtCore import QPoint, QRect
     from PyQt6.QtWidgets import QAbstractButton
 
-    tb = _make_toolbar()
+    tb = _make_full_toolbar()
     tb.resize(1600, tb.sizeHint().height())
     tb.show()
     tb.set_available_width(1600)
@@ -1141,16 +1171,15 @@ def test_each_run_of_buttons_sits_flat_in_one_track():
 
     buttons = [b for b in tb._view_row.findChildren(QAbstractButton) if b.isVisible() and not b.property("primary")]
     assert buttons and all(any(t.contains(rect(b)) for t in tracks) for b in buttons)
-    assert not any(t.intersects(rect(tb.mode_switch)) for t in tracks)
     assert tb.btn_tools.isFlat() and not tb.btn_tool_done.isFlat()
     tb.close()
 
 
-def test_every_track_shows_its_side_edges():
-    """The bar's row containers must not paint over the tracks behind them."""
+def test_the_pill_shows_its_side_edges():
+    """The bar's row containers must not paint over the pill behind them."""
     from PyQt6.QtGui import QColor
 
-    from negpy.desktop.view.styles.templates import load_stylesheet
+    from negpy.desktop.view.styles.templates import BAR_TRACK_PAD, load_stylesheet
     from negpy.desktop.view.styles.theme import THEME
 
     tb = _make_toolbar()
@@ -1163,10 +1192,13 @@ def test_every_track_shows_its_side_edges():
     tracks = tb._track_rects()
 
     assert tracks
-    for t in tracks:
-        y = t.center().y()
-        assert image.pixelColor(t.left() - 3, y) == QColor(THEME.border_primary), t
-        assert image.pixelColor(t.right() + 3, y) == QColor(THEME.border_primary), t
+    pill = tracks[0]
+    for t in tracks[1:]:
+        pill = pill.united(t)
+    reach = int(BAR_TRACK_PAD + THEME.space_xs + 0.5)
+    y = pill.center().y()
+    assert image.pixelColor(pill.left() - reach, y) == QColor(THEME.border_primary), pill
+    assert image.pixelColor(pill.right() + reach, y) == QColor(THEME.border_primary), pill
     tb.close()
 
 

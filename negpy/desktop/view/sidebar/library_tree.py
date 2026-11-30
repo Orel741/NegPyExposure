@@ -2,13 +2,12 @@ from negpy.kernel.system.i18n import language, tr
 import os
 
 import qtawesome as qta
-from PyQt6.QtCore import QDateTime, QLocale, QPoint, QRect, QSize, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QColor, QFont, QFontMetrics, QKeySequence, QPainter, QShortcut
+from PyQt6.QtCore import QDateTime, QLocale, QPoint, QRect, QRectF, QSize, Qt, QTimer, pyqtSignal
+from PyQt6.QtGui import QAction, QColor, QFont, QFontMetrics, QKeySequence, QPainter, QShortcut
 from PyQt6.QtWidgets import (
     QAbstractItemView,
     QDialog,
     QFileDialog,
-    QHBoxLayout,
     QInputDialog,
     QLabel,
     QLineEdit,
@@ -36,7 +35,7 @@ from negpy.desktop.view.widgets.rename_roll_dialog import RenameRollDialog
 from negpy.desktop.view.keyboard_shortcuts import _unload_all, restore_removed_frames
 from negpy.desktop.view.shortcut_registry import label_with_shortcut
 from negpy.desktop.view.styles.templates import TOOLBAR_BUTTON_HEIGHT, TOOLBAR_ICON_SIZE, hint_label, labeled_action, wrap_tooltip
-from negpy.desktop.view.widgets.flat_rows import ICON, more_press, more_rect, paint_fill, paint_more, paint_pill, two_line_rects
+from negpy.desktop.view.widgets.flat_rows import ICON, more_press, more_rect, paint_fill, paint_more, two_line_rects
 from negpy.desktop.view.widgets.sort_button import SortButton
 from negpy.desktop.view.styles.theme import THEME
 from negpy.kernel.system.text import count_of
@@ -92,11 +91,13 @@ _DOT_ROLE = Qt.ItemDataRole.UserRole + 5
 _FRAMES_ROLE = Qt.ItemDataRole.UserRole + 6
 # A folder row's roll-name prefix ("a/b"): the row's identity, since rolls from two disk trees can share it.
 _PREFIX_ROLE = Qt.ItemDataRole.UserRole + 7
+# A roll row's second line: the detail without the photo count, which stands at the row's right.
+_LINE_ROLE = Qt.ItemDataRole.UserRole + 8
 
 # The roll-name prefixes of the folder rows the user collapsed, kept across sessions.
 _COLLAPSED_KEY = "library_collapsed_folders"
 
-_ROLL_ROW = 46
+_ROLL_ROW = 50
 _FOLDER_ROW = 30
 
 # The Setup card's names and the Film Strip's mode colors.
@@ -115,8 +116,8 @@ def _short_date(timestamp: float) -> str:
 
 
 class _RollDelegate(QStyledItemDelegate):
-    """A roll row: its name over a line that says what it is, the open roll marked with an Open
-    pill, ⋮ on hover. A folder row is one line: the folder and how many rolls it holds."""
+    """A roll row: its film-mode dot, its name over its stock, its photo count; the open roll
+    on a raised row, ⋮ on hover. A folder row is one line: the folder and how many rolls it holds."""
 
     def __init__(self, tree: QTreeWidget, active_roll):
         super().__init__(tree)
@@ -133,7 +134,13 @@ class _RollDelegate(QStyledItemDelegate):
         is_open = roll_id is not None and roll_id == self._active_roll()
         hover = bool(option.state & QStyle.StateFlag.State_MouseOver)
         selected = bool(option.state & QStyle.StateFlag.State_Selected)
-        paint_fill(p, rect, current=is_open, hover=hover and roll_id is not None, selected=selected)
+        if is_open:
+            # The open roll reads as a raised glass row, like the cards around it.
+            p.setPen(QColor(THEME.glass_edge))
+            p.setBrush(QColor(THEME.surface_button_open))
+            p.drawRoundedRect(QRectF(rect).adjusted(0.5, 0.5, -0.5, -0.5), THEME.radius_lg, THEME.radius_lg)
+        else:
+            paint_fill(p, rect, current=False, hover=hover and roll_id is not None, selected=selected)
 
         font = QFont(option.font)
         font.setPixelSize(THEME.font_size_base)
@@ -141,7 +148,7 @@ class _RollDelegate(QStyledItemDelegate):
         small.setPixelSize(THEME.font_size_small)
         x = rect.left() + THEME.space_lg
         icon = index.data(Qt.ItemDataRole.DecorationRole)
-        if icon is not None:
+        if icon is not None and roll_id is None:
             icon.paint(p, QRect(x, rect.center().y() - ICON // 2, ICON, ICON))
             x += ICON + THEME.space_lg
         right = more_rect(option.rect).left() - THEME.space_md
@@ -160,25 +167,31 @@ class _RollDelegate(QStyledItemDelegate):
             p.restore()
             return
 
-        if is_open:
-            right = paint_pill(p, right, rect.center().y(), tr("Open"), small, accent=True) - THEME.space_md
+        # The roll's film-mode dot, then its name over its stock, and its photo count at the right.
+        dot = index.data(_DOT_ROLE) or THEME.text_hint
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor(dot))
+        p.drawEllipse(QRectF(x, rect.center().y() - 3.5, 7, 7))
+        x += 7 + THEME.space_xl
+        count = index.data(_FRAMES_ROLE)
+        if count and not index.data(_MISSING_ROLE):
+            p.setFont(small)
+            p.setPen(QColor(THEME.text_hint))
+            text = str(count)
+            width = QFontMetrics(small).horizontalAdvance(text)
+            p.drawText(QRect(right - width, rect.top(), width, rect.height()), Qt.AlignmentFlag.AlignVCenter, text)
+            right -= width + THEME.space_md
         name_font = QFont(font)
-        name_font.setWeight(QFont.Weight(THEME.weight_semibold if is_open else THEME.weight_regular))
+        name_font.setWeight(QFont.Weight(THEME.weight_medium if is_open else THEME.weight_regular))
         name_metrics, small_metrics = QFontMetrics(name_font), QFontMetrics(small)
         name_line, line = two_line_rects(rect, x, right, name_metrics, small_metrics)
         p.setFont(name_font)
         p.setPen(QColor(THEME.text_primary))
         p.drawText(name_line, Qt.AlignmentFlag.AlignVCenter, name_metrics.elidedText(name, Qt.TextElideMode.ElideRight, right - x))
-        # The dot's slot stays when a roll records no film mode, so the lines align.
-        dot = index.data(_DOT_ROLE)
-        if dot:
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor(dot))
-            p.drawEllipse(line.left(), line.center().y() - 3, 7, 7)
-        line.setLeft(line.left() + 7 + THEME.space_md)
         p.setFont(small)
         p.setPen(QColor(THEME.warn_amber if index.data(_MISSING_ROLE) else THEME.text_hint))
-        p.drawText(line, Qt.AlignmentFlag.AlignVCenter, small_metrics.elidedText(detail, Qt.TextElideMode.ElideRight, line.width()))
+        second = index.data(_LINE_ROLE) or detail
+        p.drawText(line, Qt.AlignmentFlag.AlignVCenter, small_metrics.elidedText(second, Qt.TextElideMode.ElideRight, line.width()))
         if hover:
             paint_more(p, option.rect)
         p.restore()
@@ -302,13 +315,18 @@ class LibraryTree(QWidget):
             btn.setProperty("dropdown", True)
         self.set_sort(self._sort_order, self._sort_descending)
 
-        toolbar = QHBoxLayout()
-        toolbar.setContentsMargins(0, 0, 0, 0)
-        toolbar.setSpacing(THEME.space_sm)
-        toolbar.addWidget(self.filter_input, 1)
-        for btn in (self.sort_btn, self.import_btn, self.more_btn):
-            toolbar.addWidget(btn)
-        layout.addLayout(toolbar)
+        # The Library card shows the rolls alone: Sort sits in ⋮, which the card's header holds,
+        # and Import is the left column's bar button.
+        subfolders_action = QAction(tr("Import Subfolders as Rolls…"), more_menu)
+        subfolders_action.triggered.connect(self.prompt_import_subfolders)
+        more_menu.insertAction(self.refresh_action, subfolders_action)
+        sort_menu = self.sort_btn.menu()
+        sort_menu.setTitle(tr("Sort"))
+        more_menu.insertMenu(self.refresh_action, sort_menu)
+        more_menu.insertSeparator(self.refresh_action)
+        for widget in (self.filter_input, self.sort_btn, self.import_btn):
+            widget.setParent(self)
+            widget.hide()
 
         self.tree = _RollTree()
         self.tree.setObjectName("roll_tree")
@@ -645,6 +663,7 @@ class LibraryTree(QWidget):
         if entry.get("created_at"):
             parts.append(_short_date(entry["created_at"]))
         item.setData(0, _DETAIL_ROLE, " · ".join(parts))
+        item.setData(0, _LINE_ROLE, " · ".join(parts[1:]))
         item.setData(0, _DOT_ROLE, color)
 
     def _apply_filter(self) -> None:

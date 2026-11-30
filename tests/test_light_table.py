@@ -18,6 +18,7 @@ from negpy.desktop.view.sidebar.files import (
     THUMB_CELL_MIN,
     FileBrowser,
     _FilmDelegate,
+    _StripDelegate,
     justified_rows,
     print_dmax,
     _RESHAPE_MS,
@@ -184,14 +185,14 @@ def browser(qapp):
     return FileBrowser(controller)
 
 
-def test_the_strip_and_the_light_table_lie_on_the_canvas_background(browser):
+def test_the_light_table_lies_on_the_canvas_background_and_the_strip_on_its_card(browser):
     from negpy.desktop.view.canvas.toolbar import CANVAS_COLORS
 
     gray = CANVAS_COLORS[2][0]
     browser.session.set_canvas_bg(2)
 
-    for view in (browser.list_view, browser.light_table_view):
-        assert f"background-color: {gray}" in view.styleSheet()
+    assert f"background-color: {gray}" in browser.light_table_view.styleSheet()
+    assert "background-color: transparent" in browser.list_view.styleSheet()
 
 
 def test_the_light_table_shares_the_strip_selection(browser):
@@ -359,8 +360,8 @@ def test_each_strip_frame_is_as_wide_as_its_upright_picture(browser, qapp):
     landscape, portrait = (strip.visualRect(strip.model().index(row, 0)) for row in (0, 1))
     picture = landscape.height() - strip.STRIP_GAP - 2 * _FilmDelegate._BORDER
     assert landscape.height() == strip.viewport().height()
-    assert landscape.width() == round(picture * 1.5) + _FilmDelegate._BORDER
-    assert portrait.width() == round(picture / 1.5) + _FilmDelegate._BORDER
+    assert landscape.width() == round(picture * 1.5) + _StripDelegate.GAP
+    assert portrait.width() == round(picture / 1.5) + _StripDelegate.GAP
     assert portrait.left() == landscape.right() + 1
     assert strip.STRIP_GAP == 2 * THEME.space_md and strip.viewport().geometry().top() == 0
     browser.hide()
@@ -409,7 +410,6 @@ def test_a_scene_draws_a_line_over_its_frames_that_starts_with_its_name(browser,
     color = QColor(scene_color(2))
 
     assert [_near(image.pixelColor(band.center().x(), band.top() + 1), color) for band in bands] == [False, True, True, False]
-    assert image.pixelColor(bands[2].left() + 1, bands[2].center().y()) == QColor(THEME.border_checked), "the mat still frames the sides"
     assert not _near(image.pixelColor(bands[1].center().x(), bands[1].bottom() - 1), color), "only the top border"
     assert _near(image.pixelColor(bands[1].left() + 3, bands[1].top() - 3), color), "the name sits on the line at the run's start"
     assert not _near(image.pixelColor(bands[2].center().x(), bands[2].top() - 3), color)
@@ -783,11 +783,9 @@ def _paint_cell(delegate: _FilmDelegate, hover: bool) -> tuple[QImage, QRect]:
     return canvas, delegate._window(option.rect)
 
 
-@pytest.mark.parametrize("bg", [2, 3])
-def test_a_selected_frame_takes_a_red_mat_and_the_open_frame_the_lighter_red(browser, qapp, bg):
+def test_a_selected_frame_takes_an_outline_and_the_open_frame_the_lighter_one(browser, qapp):
     from PyQt6.QtCore import QItemSelectionModel
 
-    browser.session.set_canvas_bg(bg)
     _thumbs(browser, [(300, 200)] * 3)
     browser.session.state.current_file_path, browser.session.state.current_file_hash = "/r/1.tif", "h1"
     strip = browser.list_view
@@ -797,27 +795,17 @@ def test_a_selected_frame_takes_a_red_mat_and_the_open_frame_the_lighter_red(bro
     strip.selectionModel().select(model.index(1, 0), select)
     strip.selectionModel().select(model.index(2, 0), select)
     qapp.processEvents()
-    bands = [strip.itemDelegate().band(strip.visualRect(model.index(row, 0))) for row in range(3)]
+    delegate = strip.itemDelegate()
+    pictures = [delegate.picture_rect(strip.visualRect(model.index(row, 0)), model.index(row, 0)) for row in range(3)]
     image = strip.viewport().grab().toImage()
-    border = _FilmDelegate._BORDER
+    offset = THEME.space_sm - 1
 
-    def at(row: int, below_top: int) -> QColor:
-        return image.pixelColor(bands[row].center().x(), bands[row].top() + below_top)
+    def edge(row: int) -> QColor:
+        return image.pixelColor(pictures[row].center().x(), pictures[row].top() - offset)
 
-    table, open_red = QColor(table_color(bg)), QColor(THEME.border_checked_hover)
-    assert max(at(0, border - 1).getRgb()[:3]) < 40, "an unselected frame keeps its rebate"
-    assert at(1, border - 1) == open_red, "the mat fills the border"
-    assert at(2, border - 1) == QColor(THEME.border_checked)
-    window = strip.itemDelegate()._window(strip.visualRect(model.index(1, 0)))
-    picture = image.pixelColor(window.center().x(), window.top())
-    assert picture.red() < picture.green(), "the picture stays clear"
-    for below_top, alpha in ((-1, 0.9), (-2, 0.8)):
-        faded = [round(alpha * a + (1 - alpha) * b) for a, b in zip(open_red.getRgb()[:3], table.getRgb()[:3])]
-        assert at(1, below_top).getRgb()[:3] == pytest.approx(faded, abs=2), "two pixels past the border fade"
-    assert at(1, -3) == table, "nothing past the mat"
-    x, y = window.center().x(), window.center().y()
-    sides = [(window.left() - border, y), (window.right() + border, y), (x, window.top() - border), (x, window.bottom() + border)]
-    assert [image.pixelColor(px, py) for px, py in sides] == [open_red] * 4, "as wide on every side, over the selected neighbor's"
+    assert edge(1) == QColor(THEME.border_checked_hover)
+    assert edge(2) == QColor(THEME.border_checked)
+    assert edge(0) not in (QColor(THEME.border_checked_hover), QColor(THEME.border_checked)), "an unselected frame has none"
     browser.hide()
 
 
@@ -864,7 +852,8 @@ def test_the_frame_under_the_pointer_gets_no_ring(browser, qapp):
     qapp.processEvents()
     image = strip.viewport().grab().toImage()
 
-    assert image.pixelColor(band.center().x(), band.top() - 1) == QColor(table_color(browser.session.state.canvas_bg_index))
+    other = strip.itemDelegate().band(strip.visualRect(strip.model().index(0, 0)))
+    assert image.pixelColor(band.center().x(), band.top() - 1) == image.pixelColor(other.center().x(), other.top() - 1)
     browser.hide()
 
 

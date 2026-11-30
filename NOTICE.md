@@ -91,3 +91,8 @@ detector and descriptor (sift.dispatch.cpp, sift.simd.hpp), its RANSAC
 similarity estimate and Levenberg-Marquardt refinement (ptsetreg.cpp,
 levmarq.cpp). OpenCV, Apache License 2.0. SIFT is by David G. Lowe; its patent
 expired in March 2020.
+
+The Inter typeface in media/fonts/ (Inter-Light, Inter-Regular, Inter-Medium and
+Inter-SemiBold), Copyright (c) 2016 The Inter Project Authors, is licensed under the
+SIL Open Font License 1.1 (media/fonts/Inter-LICENSE.txt).
+https://github.com/rsms/inter

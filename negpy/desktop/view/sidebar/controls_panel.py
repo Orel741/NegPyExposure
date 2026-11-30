@@ -4,6 +4,7 @@ from typing import Optional
 from PyQt6.QtWidgets import (
     QFrame,
     QHBoxLayout,
+    QLabel,
     QMenu,
     QWidget,
     QVBoxLayout,
@@ -14,7 +15,14 @@ from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 from negpy.desktop.controller import AppController
 from negpy.desktop.view.shortcut_registry import label_with_shortcut, tooltip_with_shortcut
 from negpy.desktop.view.styles.color_vision import palette_for
-from negpy.desktop.view.styles.templates import header_actions, hint_label, section_subheader, set_hint_kind, wrap_tooltip
+from negpy.desktop.view.styles.templates import (
+    BAR_BUTTON_HEIGHT,
+    header_actions,
+    hint_label,
+    section_subheader,
+    set_hint_kind,
+    wrap_tooltip,
+)
 from negpy.desktop.view.widgets.collapsible import NO_ROLL_SCOPE_HINT, CollapsibleSection, make_section
 from negpy.desktop.view.widgets.charts import MiniCurveWidget, MiniHistogramWidget, MiniRGBHistogramWidget
 from negpy.desktop.view.styles.theme import THEME
@@ -297,11 +305,25 @@ class ControlsPanel(QWidget):
         film_base_layout.setContentsMargins(THEME.space_xl, THEME.space_xl, THEME.space_xl, THEME.space_xl)
         film_base_layout.setSpacing(THEME.space_xl)
         film_base_layout.addWidget(self.process_sidebar.dmin_swatch)
-        film_base_layout.addWidget(self.process_sidebar.dmin_hint, 1)
+        film_base_title = QLabel(tr("Film Base"))
+        film_base_title.setObjectName("film_base_title")
+        film_base_text = QVBoxLayout()
+        film_base_text.setSpacing(THEME.space_xs)
+        film_base_text.addStretch(1)
+        film_base_text.addWidget(film_base_title)
+        film_base_text.addWidget(self.process_sidebar.dmin_hint)
+        film_base_text.addStretch(1)
+        film_base_layout.addLayout(film_base_text, 1)
         dmin_btn = self.process_sidebar.dmin_btn
-        # The first step of the workflow, so the one orange call to action of the Adjust tab.
+        # The card is the picker's label, so the button is a square icon: the Adjust tab's one
+        # orange call to action. Its clear button sits beside it instead of inside it.
+        dmin_btn.removeEventFilter(dmin_btn.clear_pin)
+        film_base_layout.addWidget(dmin_btn.clear_btn)
+        dmin_btn.setText("")
+        dmin_btn.setStyleSheet("")
         dmin_btn.setProperty("pick_primary", True)
         dmin_btn.setIcon(qta.icon("fa5s.eye-dropper", color=THEME.text_on_primary))
+        dmin_btn.setFixedSize(BAR_BUTTON_HEIGHT, BAR_BUTTON_HEIGHT)
         film_base_layout.addWidget(dmin_btn)
         self.film_base_section = self._make_section(
             tr("Film Base"),
@@ -364,6 +386,7 @@ class ControlsPanel(QWidget):
             self.tone_sidebar,
             icon_name="fa5s.sun",
         )
+        self.tone_section.add_header_widget(self.tone_sidebar.tone_profile_header)
         # The cards sit under the panel's own histogram, so their header strips stay built but unseen.
         retire(self, self.color_histogram, self.tone_histogram)
 

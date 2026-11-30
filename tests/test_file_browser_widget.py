@@ -663,17 +663,10 @@ def test_the_film_strip_is_one_row_as_tall_as_the_strip_scrolling_sideways(brows
     assert 0 <= view.viewport().height() - cell.height() <= 2
 
 
-def test_the_film_strip_lies_on_the_canvas_background(browser, qapp):
-    from negpy.desktop.view.sidebar.files import table_color
+def test_the_film_strip_lies_on_its_glass_card(browser, qapp):
+    browser.session.set_canvas_bg(2)
 
-    view = browser.list_view
-    browser.resize(900, 300)
-    browser.show()
-    browser.sync_ui()
-    qapp.processEvents()
-
-    image = view.grab().toImage()
-    assert image.pixelColor(view.width() // 2, 1) == QColor(table_color(browser.session.state.canvas_bg_index))
+    assert "background-color: transparent" in browser.list_view.styleSheet()
 
 
 def test_the_scroll_bars_sit_on_the_edge_and_the_film_runs_off_the_other_edges(browser, qapp):
