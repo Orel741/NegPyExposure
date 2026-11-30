@@ -1,6 +1,7 @@
 from negpy.kernel.system.i18n import tr
 from PyQt6.QtWidgets import QHBoxLayout
 from negpy.desktop.view.widgets.fold import group_fold, rail_fold
+from negpy.desktop.view.widgets.retired import retire
 from negpy.desktop.view.widgets.sliders import CompactSlider
 from negpy.desktop.view.sidebar.base import BaseSidebar
 from negpy.desktop.auto_sliders import auto_masking_share, shown_masking, stored_masking
@@ -20,18 +21,15 @@ class LabSidebar(BaseSidebar):
     def _init_ui(self) -> None:
         conf = self.state.config.lab
 
-        self.color_header = section_subheader(tr("COLOR"))
-        self.layout.addWidget(self.color_header)
-
-        self.saturation_slider = CompactSlider(tr("Chroma"), 0.0, 2.0, conf.saturation, has_neutral=True)
-        self.layout.addWidget(self.saturation_slider)
-
+        # ControlsPanel shows Saturation on the Color card; this sidebar keeps its sync.
+        self.saturation_slider = CompactSlider(tr("Saturation"), 0.0, 2.0, conf.saturation, has_neutral=True)
+        self.saturation_slider.setToolTip(tr("Saturation: how strong the colors are. 1 is the normal strength."))
         self.skin_protection_slider = CompactSlider(tr("Skin Protection"), 0.0, 1.0, conf.skin_protection)
         self.chroma_denoise_slider = CompactSlider(tr("Chroma Denoise"), 0.0, 5.0, conf.chroma_denoise)
-        self.chroma_fold = rail_fold("lab_chroma", self.saturation_slider, self.skin_protection_slider, self.chroma_denoise_slider)
-        self.layout.addWidget(self.chroma_fold)
-
-        self.layout.addWidget(section_subheader(tr("DETAIL")))
+        self.chroma_denoise_slider.setToolTip(tr("Chroma Denoise: removes colored grain and color noise, and keeps the detail."))
+        self.color_header = section_subheader(tr("COLOR"))
+        self.layout.addWidget(self.saturation_slider)
+        retire(self, self.color_header, self.skin_protection_slider)
 
         self.sharpen_slider = CompactSlider(tr("Sharpening"), 0.0, 1.0, conf.sharpen)
         self.layout.addWidget(self.sharpen_slider)
@@ -67,14 +65,14 @@ class LabSidebar(BaseSidebar):
             )
         )
 
+        self.layout.addWidget(self.chroma_denoise_slider)
+
         self.clahe_slider = CompactSlider(tr("CLAHE"), 0.0, 1.0, conf.clahe_strength)
-        self.layout.addWidget(self.clahe_slider)
 
         self.glow_slider = CompactSlider(tr("Glow"), 0.0, 1.0, conf.glow_amount)
         self.halation_slider = CompactSlider(tr("Halation"), 0.0, 1.0, conf.halation_strength)
         effects_header, effects_fold = group_fold("lab_effects", tr("Effects"), self.glow_slider, self.halation_slider)
-        self.layout.addLayout(effects_header)
-        self.layout.addWidget(effects_fold)
+        retire(self, self.clahe_slider, effects_header, effects_fold)
 
         self.layout.addStretch()
 
@@ -186,10 +184,8 @@ class LabSidebar(BaseSidebar):
             self.glow_slider.setValue(conf.glow_amount)
             self.halation_slider.setValue(conf.halation_strength)
 
-            # COLOR is entirely color controls, so hide the header with them in B&W.
-            self.color_header.setVisible(not is_bw)
             self.saturation_slider.setVisible(not is_bw)
-            self.chroma_fold.content.setVisible(not is_bw)
+            self.chroma_denoise_slider.setVisible(not is_bw)
         finally:
             self.block_signals(False)
         self._sync_masking()

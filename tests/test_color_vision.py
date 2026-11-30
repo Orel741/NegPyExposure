@@ -7,7 +7,8 @@ def _luminance(hex_color: str) -> float:
         c = c / 255
         return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
 
-    r, g, b = (int(hex_color[i : i + 2], 16) for i in (1, 3, 5))
+    rgb = hex_color[-6:]  # #RRGGBB, or the color part of #AARRGGBB
+    r, g, b = (int(rgb[i : i + 2], 16) for i in (0, 2, 4))
     return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
 
 

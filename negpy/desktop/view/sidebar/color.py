@@ -6,10 +6,11 @@ from negpy.desktop.view.shortcut_registry import tooltip_with_shortcut
 from negpy.desktop.view.sidebar.base import BaseSidebar, SliderPage
 from negpy.desktop.view.styles.templates import ICON_BUTTON_WIDTH, RING_AROUND_SWEEP, field_row, gradient_icon, wrap_tooltip
 from negpy.desktop.view.widgets.collapsible import hidden_by_gating
+from negpy.desktop.view.widgets.retired import retire
 from negpy.desktop.view.widgets.segmented_choice import SegmentedChoice
 from negpy.desktop.view.widgets.sliders import CompactSlider, KelvinSlider
 from negpy.desktop.view.widgets.step_combo import StepCombo
-from negpy.features.exposure.logic import kelvin_to_wb, wb_to_kelvin
+from negpy.features.exposure.logic import kelvin_to_wb, tint_to_wb, wb_to_kelvin, wb_to_tint
 from negpy.features.exposure.models import BwFilter
 from negpy.features.process.path import RenderPath, is_mono, render_path
 from negpy.features.transparency.logic import slide_kelvin_to_wb, slide_wb_to_kelvin
@@ -41,7 +42,7 @@ class ColorSidebar(BaseSidebar):
         filter_col = QVBoxLayout(self.filter_block)
         filter_col.setContentsMargins(0, 0, 0, 0)
         filter_col.addLayout(field_row(tr("Filter"), self.filter_combo))
-        self.layout.addWidget(self.filter_block)
+        retire(self, self.filter_block)
 
         self.color_block = QWidget()
         self.color_block.setObjectName("collapsible_content_body")
@@ -65,17 +66,22 @@ class ColorSidebar(BaseSidebar):
         self.pick_wb_btn.setFixedWidth(ICON_BUTTON_WIDTH)
         self.ring_btn.setFixedWidth(ICON_BUTTON_WIDTH)
 
-        region_row = QHBoxLayout()
-        region_row.addWidget(self.region_btn, 1)
-        region_row.addWidget(self.pick_wb_btn)
-        region_row.addWidget(self.ring_btn)
-        color_col.addLayout(region_row)
+        retire(self, self.region_btn, self.ring_btn)
 
         # Temperature lever over the selected region's pair: M/Y on a print, C/Y on a slide.
         self.temp_slider = KelvinSlider(tr("Temperature"))
         self.temp_slider.setValue(self._kelvin_of(conf, 0))
         self._temp_anchor = None
-        color_col.addWidget(self.temp_slider)
+        temp_row = QHBoxLayout()
+        temp_row.addWidget(self.temp_slider, 1)
+        temp_row.addWidget(self.pick_wb_btn)
+        color_col.addLayout(temp_row)
+
+        # Tint moves the Magenta and Yellow pair across the Temperature line, so the two never fight.
+        self.tint_slider = CompactSlider(tr("Tint"), -1.0, 1.0, wb_to_tint(conf.wb_magenta, conf.wb_yellow), has_neutral=True)
+        self.tint_slider.setToolTip(tr("Tint: moves the colors toward green or toward magenta."))
+        color_col.addWidget(self.tint_slider)
+        self._saturation_index = color_col.count()
 
         self.cyan_slider = CompactSlider(tr("Cyan"), -1.0, 1.0, conf.wb_cyan, has_neutral=True)
         self.cyan_slider.slider.setObjectName("cyan_slider")
@@ -83,8 +89,7 @@ class ColorSidebar(BaseSidebar):
         self.magenta_slider.slider.setObjectName("magenta_slider")
         self.yellow_slider = CompactSlider(tr("Yellow"), -1.0, 1.0, conf.wb_yellow, has_neutral=True)
         self.yellow_slider.slider.setObjectName("yellow_slider")
-        for slider in (self.cyan_slider, self.magenta_slider, self.yellow_slider):
-            color_col.addWidget(slider)
+        retire(self, self.cyan_slider, self.magenta_slider, self.yellow_slider)
 
         # Balances each dye layer against the frame's own grays; no region scopes it.
         self.cast_removal_slider = CompactSlider(tr("Cast Removal"), 0.0, 1.0, conf.cast_removal_strength)
@@ -95,6 +100,10 @@ class ColorSidebar(BaseSidebar):
         self.layout.addWidget(self.color_block)
 
         self.layout.addStretch()
+
+    def add_saturation(self, slider) -> None:
+        """Show the Lab card's Saturation slider under Tint; LabSidebar keeps its sync."""
+        self.color_block.layout().insertWidget(self._saturation_index, slider)
 
     _REGION_FIELDS = (
         ("wb_cyan", "wb_magenta", "wb_yellow"),
@@ -137,6 +146,9 @@ class ColorSidebar(BaseSidebar):
         self.temp_slider.dragEnded.connect(self._on_temp_drag_ended)
         self.temp_slider.valueChanged.connect(self._on_temp_changed)
         self.temp_slider.valueCommitted.connect(lambda v: self._on_temp_changed(v, persist=True))
+
+        self.tint_slider.valueChanged.connect(self._on_tint_changed)
+        self.tint_slider.valueCommitted.connect(lambda v: self._on_tint_changed(v, persist=True))
 
         self.cyan_slider.valueChanged.connect(self._on_cyan_changed)
         self.magenta_slider.valueChanged.connect(self._on_magenta_changed)
@@ -197,6 +209,12 @@ class ColorSidebar(BaseSidebar):
             fields = {m_f: a2, y_f: y2}
         self.update_config_section("exposure", render=True, persist=persist, readback_metrics=persist, **fields)
 
+    def _on_tint_changed(self, tint: float, persist: bool = False) -> None:
+        m_f, y_f = self._REGION_FIELDS[self._region_index()][1:]
+        conf = self.state.config.exposure
+        m2, y2 = tint_to_wb(tint, getattr(conf, m_f), getattr(conf, y_f))
+        self.update_config_section("exposure", render=True, persist=persist, readback_metrics=persist, **{m_f: m2, y_f: y2})
+
     def _on_cyan_changed(self, v: float, persist: bool = False) -> None:
         field = ("wb_cyan", "shadow_cyan", "highlight_cyan")[self._region_index()]
         self.update_config_section("exposure", render=True, persist=persist, readback_metrics=persist, **{field: v})
@@ -223,6 +241,7 @@ class ColorSidebar(BaseSidebar):
             self.magenta_slider.setValue(getattr(conf, channels[1]))
             self.yellow_slider.setValue(getattr(conf, channels[2]))
             self.temp_slider.setValue(self._kelvin_of(conf, idx))
+            self.tint_slider.setValue(wb_to_tint(getattr(conf, channels[1]), getattr(conf, channels[2])))
             self.cast_removal_slider.setValue(conf.cast_removal_strength)
             self.filter_combo.setCurrentIndex(self.filter_combo.findData(conf.bw_filter))
             bw = is_mono(self.state.config.process)
@@ -241,6 +260,7 @@ class ColorSidebar(BaseSidebar):
             self.filter_combo,
             self.region_btn,
             self.temp_slider,
+            self.tint_slider,
             self.cyan_slider,
             self.magenta_slider,
             self.yellow_slider,

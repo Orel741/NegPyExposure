@@ -218,8 +218,8 @@ class ProcessSidebar(BaseSidebar):
         analysis_col.addWidget(self.clip_fold)
 
         self.dmin_btn = clearable_tool_toggle(
-            "mdi6.circle-outline",
-            tr("Dmin: Thinnest Spot"),
+            "fa5s.eye-dropper",
+            tr("Sample Film Border"),
             tr("Dmin: click the film base to set the black point, then choose the whole roll or this frame only."),
             tr("Clear Dmin: forget this frame's Dmin, else the roll's, and measure the black point again."),
         )

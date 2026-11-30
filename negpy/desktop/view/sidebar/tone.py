@@ -11,6 +11,7 @@ from negpy.desktop.view.styles.theme import THEME
 from negpy.desktop.view.widgets.segmented_choice import SegmentedChoice, ToggleMenuButton
 from negpy.desktop.view.widgets.collapsible import hidden_by_gating
 from negpy.desktop.view.widgets.fold import group_fold
+from negpy.desktop.view.widgets.retired import retire
 from negpy.desktop.view.widgets.sliders import CompactSlider
 from negpy.desktop.view.widgets.step_combo import StepCombo
 from negpy.features.hdr.models import hdr_active
@@ -180,8 +181,9 @@ class ToneSidebar(BaseSidebar):
             tr("The starting look: how deep the blacks, how bright the whites and how light the midtones are."),
             list(TONE_PROFILES),
         )
-        self.tone_profile_row = field_row(tr("Tone profile"), self.tone_profile_combo, self.auto_btn, self.test_strip_btn)
+        self.tone_profile_row = field_row(tr("Tone profile"), self.tone_profile_combo)
         self.layout.addLayout(self.tone_profile_row)
+        retire(self, self.auto_btn, self.test_strip_btn)
         # Disabled widgets get no hover, so the reason hangs off the hint under them.
         self.auto_merged_hint = hint_label(tr("Not applied to a merged bracket."))
         self.auto_merged_hint.setToolTip(
@@ -229,8 +231,7 @@ class ToneSidebar(BaseSidebar):
             self.diffusion_slider,
             self.contrast_mask_slider,
         )
-        self.layout.addLayout(advanced_header)
-        self.layout.addWidget(self.advanced_fold)
+        retire(self, advanced_header, self.advanced_fold)
 
         self.layout.addStretch()
 

@@ -95,37 +95,6 @@ def test_cast_removal_shows_wherever_the_render_honours_it(qapp):
         assert shown == (not np.allclose(renders[0], renders[1])), (mode, source)
 
 
-def test_the_filter_shows_wherever_the_render_honours_it(qapp):
-    """The B&W contrast Filter shows only on a color negative printed in B&W, where it changes the print."""
-    import numpy as np
-
-    from negpy.desktop.view.sidebar.controls_panel import ControlsPanel
-    from negpy.domain.models import WorkspaceConfig
-    from negpy.features.exposure.models import BwFilter
-    from negpy.features.process.models import ProcessMode
-    from negpy.services.rendering.engine import DarkroomEngine
-
-    controller = MagicMock()
-    controller.state = AppState()
-    controller.active_diptych.return_value = None
-    panel = ControlsPanel(controller)
-    rng = np.random.default_rng(5)
-    v = np.geomspace(5e-3, 0.9, 64 * 64).astype(np.float32).reshape(64, 64)
-    img = np.ascontiguousarray(np.stack([v, v[::-1] * 0.8, v.T * 0.6], -1) + rng.uniform(0, 1e-4, (64, 64, 3)).astype(np.float32))
-
-    cases = [(ProcessMode.C41, True), (ProcessMode.BW, None), (ProcessMode.BW, False), (ProcessMode.BW, True)]
-    for mode, source in cases:
-        base = replace(WorkspaceConfig(), process=replace(WorkspaceConfig().process, process_mode=mode, source_color=source))
-        renders = [
-            DarkroomEngine().process(img, replace(base, exposure=replace(base.exposure, bw_filter=f)), f"filter_{mode}_{source}_{f}")
-            for f in (BwFilter.NONE, BwFilter.RED_25)
-        ]
-        controller.state.config = base
-        panel._sync_all_sidebars()
-        shown = not panel.color_section.isHidden() and panel.color_sidebar.filter_block.isVisibleTo(panel.color_section)
-        assert shown == (not np.allclose(renders[0], renders[1])), (mode, source)
-
-
 def test_the_filter_combo_writes_bw_filter(qapp):
     from negpy.features.exposure.models import BwFilter
 

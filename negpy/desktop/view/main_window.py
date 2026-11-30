@@ -5,9 +5,10 @@ from typing import Optional
 import numpy as np
 from PIL import Image
 from PyQt6.QtCore import QByteArray, Qt, QEvent, QTimer, pyqtSignal
-from PyQt6.QtGui import QPixmap
+from PyQt6.QtGui import QColor, QIcon, QImage, QPainter, QPixmap, QRadialGradient
 from PyQt6.QtWidgets import (
     QApplication,
+    QHBoxLayout,
     QLabel,
     QMainWindow,
     QMenu,
@@ -97,7 +98,6 @@ class _EmptyStateOverlay(QWidget):
 
     add_files_requested = pyqtSignal()
     import_roll_requested = pyqtSignal()
-    scan_requested = pyqtSignal()
     tour_requested = pyqtSignal()
 
     def __init__(self, parent: QWidget) -> None:
@@ -109,7 +109,7 @@ class _EmptyStateOverlay(QWidget):
         layout.setSpacing(THEME.space_xl)
 
         self.load_btn = labeled_action(
-            "fa5s.folder-open", tr("Load Scans…"), tr("Import a folder as a roll, add single files, or scan film"), primary=True
+            "fa5s.folder-open", tr("Load Scans…"), tr("Import a folder as a roll, or add single files"), primary=True
         )
         self.load_btn.clicked.connect(self._show_load_menu)
         layout.addWidget(self.load_btn, alignment=Qt.AlignmentFlag.AlignHCenter)
@@ -125,7 +125,6 @@ class _EmptyStateOverlay(QWidget):
         menu = QMenu(self)
         menu.addAction(tr("Import Folder as a Roll…")).triggered.connect(self.import_roll_requested)
         menu.addAction(tr("Add Files…")).triggered.connect(self.add_files_requested)
-        menu.addAction(tr("Scan…")).triggered.connect(self.scan_requested)
         menu.exec(self.load_btn.mapToGlobal(self.load_btn.rect().bottomLeft()))
 
     def showEvent(self, event) -> None:
@@ -294,7 +293,6 @@ class MainWindow(QMainWindow):
         # The browser and the right panel are built further down; resolve them lazily.
         self.empty_state.add_files_requested.connect(lambda: self.file_browser.prompt_add_files())
         self.empty_state.import_roll_requested.connect(lambda: self.right_panel.library_tree.prompt_import_folder())
-        self.empty_state.scan_requested.connect(self._show_scan_tab)
         self.empty_state.raise_()
 
         self.loading_overlay = LoadingOverlay(self.canvas)
@@ -349,7 +347,6 @@ class MainWindow(QMainWindow):
         self.strip_splitter.setCollapsible(1, False)
         self.strip_splitter.setStretchFactor(0, 1)
         self.strip_splitter.setStretchFactor(1, 0)
-        self.central_layout.addWidget(self.strip_splitter, stretch=1)
         self._strip_open_before_light_table = True
 
         self.setCentralWidget(self.central_widget)
@@ -364,6 +361,17 @@ class MainWindow(QMainWindow):
         self.drawer.setAllowedAreas(Qt.DockWidgetArea.LeftDockWidgetArea | Qt.DockWidgetArea.RightDockWidgetArea)
 
         self.right_panel = RightPanel(self.controller, library_tree=self.file_browser.library_tree)
+        from negpy.desktop.view.sidebar.left_panel import LeftPanel
+
+        self.left_panel = LeftPanel(
+            repo=self.controller.session.repo, library_tree=self.file_browser.library_tree, open_export=self.right_panel.open_export_dialog
+        )
+        body = QHBoxLayout()
+        body.setContentsMargins(0, 0, 0, 0)
+        body.setSpacing(THEME.space_lg)
+        body.addWidget(self.left_panel)
+        body.addWidget(self.strip_splitter, 1)
+        self.central_layout.addLayout(body, 1)
         # Back-compat alias: tutorial, keyboard shortcuts, and _sync_tool_buttons reach feature sidebars here.
         self.controls_panel = self.right_panel.controls_panel
         geo = self.controls_panel.geometry_sidebar
@@ -423,18 +431,11 @@ class MainWindow(QMainWindow):
         else:
             self.setWindowTitle(tr("NegPy"))
 
-    def _show_scan_tab(self) -> None:
-        if not self.drawer.isVisible():
-            self.toggle_controls_dock()
-        self.right_panel.show_tab_by_key("scan")
-
     def show_library(self, ask_if_unset: bool = True) -> None:
-        """Open the Library tab, offering an import when there is no roll yet."""
+        """Show the Library, offering an import when there is no roll yet."""
         if ask_if_unset and not self.controller.has_rolls():
             self.right_panel.library_tree.prompt_import_folder()
-        if not self.drawer.isVisible():
-            self.toggle_controls_dock()
-        self.right_panel.show_tab_by_key("library")
+        self.left_panel.setVisible(True)
 
     def show_tutorial(self) -> None:
         from negpy.desktop.view.widgets.tutorial_steps import build
@@ -676,6 +677,7 @@ class MainWindow(QMainWindow):
         self.toolbar.btn_toggle_strip.clicked.connect(self.toggle_film_strip)
         self.toolbar.btn_toggle_right.clicked.connect(self.toggle_controls_dock)
         self.controller.image_updated.connect(self._on_image_updated)
+        self.controller.image_updated.connect(self._refresh_bleed)
         self.controller.preview_loaded.connect(self._refresh_image_info)
         self.controller.loading_started.connect(self._on_loading_started)
         self.controller.gpu_textures_released.connect(self.canvas.release_gpu_texture)
@@ -997,6 +999,47 @@ class MainWindow(QMainWindow):
             box.setDetailedText("\n".join(errors))
             box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
             box.open()
+
+    def _refresh_bleed(self) -> None:
+        """Keep a tiny copy of the open frame's thumbnail: drawn up to the window size, it is the blurred photo behind the panels."""
+        from negpy.services.assets.thumbnails import asset_thumbnail_key
+
+        files, idx = self.state.uploaded_files, self.state.selected_file_idx
+        thumb = self.state.thumbnails.get(asset_thumbnail_key(files[idx])) if 0 <= idx < len(files) else None
+        if isinstance(thumb, QIcon):
+            thumb = thumb.pixmap(96, 96)
+        image = thumb.toImage() if isinstance(thumb, QPixmap) and not thumb.isNull() else None
+        key = None if image is None else image.cacheKey()
+        if key == getattr(self, "_bleed_key", None):
+            return
+        self._bleed_key = key
+        self._bleed = (
+            None
+            if image is None
+            else image.scaled(16, 12, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+        )
+        self.update()
+
+    def paintEvent(self, event) -> None:
+        painter = QPainter(self)
+        rect = self.rect()
+        painter.fillRect(rect, QColor(THEME.bg_dark))
+        bleed: QImage | None = getattr(self, "_bleed", None)
+        if bleed is not None:
+            painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+            painter.drawImage(rect, bleed)
+            painter.fillRect(rect, QColor(THEME.bleed_veil))
+        w, h = rect.width(), rect.height()
+        for color, x, y, radius in (
+            (THEME.glow_warm, 0.0, 0.0, 0.55),
+            (THEME.glow_violet, 1.0, 0.0, 0.6),
+            (THEME.glow_blue, 0.55, 1.15, 0.75),
+        ):
+            gradient = QRadialGradient(x * w, y * h, radius * max(w, h))
+            gradient.setColorAt(0.0, QColor(color))
+            gradient.setColorAt(1.0, QColor(0, 0, 0, 0))
+            painter.fillRect(rect, gradient)
+        painter.end()
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)

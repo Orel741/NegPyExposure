@@ -161,7 +161,7 @@ def pin_button_box(box: QDialogButtonBox) -> None:
 
 
 def _button_icon(icon_name: str, checkable: bool, on_accent: bool = False):
-    color = THEME.text_on_accent if on_accent else THEME.text_primary
+    color = THEME.text_on_primary if on_accent else THEME.text_primary
     if checkable:
         return qta.icon(icon_name, color=THEME.text_hint, color_on=THEME.text_primary, color_disabled=THEME.text_muted)
     return qta.icon(icon_name, color=color, color_disabled=THEME.text_muted)
