@@ -2,20 +2,20 @@ from negpy.kernel.system.i18n import tr
 
 from typing import Callable
 
-import qtawesome as qta
 from PyQt6.QtCore import QSize, Qt
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QWidget
 
 from negpy.desktop.view.shortcut_registry import tooltip_with_shortcut
-from negpy.desktop.view.styles.templates import BAR_ICON_SIZE, BAR_TRACK_BUTTON_HEIGHT, TOP_ROW_HEIGHT
+from negpy.desktop.view.styles.line_icons import line_icon
+from negpy.desktop.view.styles.templates import BAR_TRACK_BUTTON_HEIGHT, LINE_ICON_SIZE, TOP_ROW_HEIGHT
 from negpy.desktop.view.styles.theme import THEME
 
 
 def _track_button(icon_name: str, tooltip: str, action: Callable[[], None]) -> QPushButton:
     btn = QPushButton()
     btn.setFlat(True)
-    btn.setIcon(qta.icon(icon_name, color=THEME.text_secondary, color_disabled=THEME.text_muted))
-    btn.setIconSize(QSize(BAR_ICON_SIZE, BAR_ICON_SIZE))
+    btn.setIcon(line_icon(icon_name, color=THEME.text_secondary))
+    btn.setIconSize(QSize(LINE_ICON_SIZE, LINE_ICON_SIZE))
     btn.setFixedSize(BAR_TRACK_BUTTON_HEIGHT + THEME.space_md, BAR_TRACK_BUTTON_HEIGHT)
     btn.setCursor(Qt.CursorShape.PointingHandCursor)
     btn.setToolTip(tooltip)
@@ -49,9 +49,9 @@ class TitleRow(QWidget):
         track_row = QHBoxLayout(track)
         track_row.setContentsMargins(THEME.space_xs, THEME.space_xs, THEME.space_xs, THEME.space_xs)
         track_row.setSpacing(0)
-        self.find_btn = _track_button("fa5s.search", tooltip_with_shortcut(tr("Find a control, card or action…"), "command_palette"), find)
-        self.undo_btn = _track_button("mdi6.undo", tooltip_with_shortcut(tr("Undo"), "undo"), undo)
-        self.redo_btn = _track_button("mdi6.redo", tooltip_with_shortcut(tr("Redo"), "redo"), redo)
+        self.find_btn = _track_button("search", tooltip_with_shortcut(tr("Find a control, card or action…"), "command_palette"), find)
+        self.undo_btn = _track_button("undo", tooltip_with_shortcut(tr("Undo"), "undo"), undo)
+        self.redo_btn = _track_button("redo", tooltip_with_shortcut(tr("Redo"), "redo"), redo)
         for btn in (self.find_btn, self.undo_btn, self.redo_btn):
             track_row.addWidget(btn)
         row.addWidget(track, 0, Qt.AlignmentFlag.AlignVCenter)

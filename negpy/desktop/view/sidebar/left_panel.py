@@ -11,7 +11,7 @@ from negpy.desktop.view.styles.theme import THEME
 from negpy.desktop.view.widgets.collapsible import make_section
 from negpy.desktop.view.widgets.segmented_choice import SegmentedChoice
 
-LEFT_PANEL_WIDTH = 248
+LEFT_PANEL_WIDTH = 236
 
 # The Film Strip's mark filters the Library card offers, in its order.
 _SHOW_FILTERS = ("all", "keepers", "rejected")
@@ -50,7 +50,7 @@ class LeftPanel(QWidget):
         self.file_browser = file_browser
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(THEME.space_xl)
+        layout.setSpacing(THEME.space_2xl)
 
         body = QWidget()
         column = QVBoxLayout(body)

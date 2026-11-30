@@ -32,8 +32,9 @@ from negpy.desktop.view.widgets.collapsible import hidden_by_gating, roll_revert
 from negpy.desktop.view.styles.templates import (
     BAR_BUTTON_HEIGHT,
     BAR_TRACK_BUTTON_HEIGHT,
-    BAR_TRACK_PAD,
     BAR_ICON_SIZE,
+    ICON_BUTTON_WIDTH,
+    LINE_ICON_SIZE,
     EditedDot,
     default_button_height,
     field_label,
@@ -47,6 +48,7 @@ from negpy.desktop.view.styles.templates import (
     name_labeled_button,
     wrap_tooltip,
 )
+from negpy.desktop.view.styles.line_icons import line_icon
 from negpy.desktop.view.styles.theme import THEME
 from negpy.desktop.view.widgets.split_button import make_split_button
 from negpy.desktop.view.widgets.step_combo import StepCombo
@@ -285,6 +287,11 @@ _CANVAS_TOOLS: tuple[tuple[ToolMode, str, str] | str, ...] = (
 _TOOL_BUTTON_PATHS = {spec[0]: spec[2] for spec in _CANVAS_TOOLS if not isinstance(spec, str)}
 
 
+# The pill's edge sits this far outside its buttons, over a shadow this many pixels deep.
+_PILL_PAD = THEME.space_sm + 1
+_PILL_SHADOW = 12
+
+
 def _icon(name: str, checkable: bool = False) -> QIcon:
     """A bar or menu icon, gray while disabled; a checkable one is dim while off. In a menu the
     icon takes the checkmark's place, and the checked item's chip marks it on."""
@@ -351,7 +358,8 @@ class ActionToolbar(QWidget):
         line.setFrameShape(QFrame.Shape.VLine)
         line.setFrameShadow(QFrame.Shadow.Plain)
         line.setObjectName("toolbar_separator")
-        line.setFixedWidth(1)
+        # The line sits in the middle of its gap, as on the pill's own dividers.
+        line.setFixedSize(2 * THEME.space_sm + 1, BAR_ICON_SIZE)
         return line
 
     def _init_ui(self) -> None:
@@ -362,7 +370,7 @@ class ActionToolbar(QWidget):
         main_layout = QHBoxLayout(self)
         main_layout.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
         main_layout.setContentsMargins(THEME.space_lg, THEME.space_lg, THEME.space_lg, THEME.space_lg)
-        main_layout.setSpacing(THEME.space_md)
+        main_layout.setSpacing(THEME.space_xs)
 
         self._rows = QWidget()
         v_layout = QVBoxLayout(self._rows)
@@ -375,7 +383,7 @@ class ActionToolbar(QWidget):
         self._view_row = QWidget()
         row_layout = QHBoxLayout(self._view_row)
         row_layout.setContentsMargins(0, 0, 0, 0)
-        row_layout.setSpacing(THEME.space_md)
+        row_layout.setSpacing(THEME.space_xs)
         v_layout.addWidget(self._view_row, 0, Qt.AlignmentFlag.AlignHCenter)
 
         icon_size = QSize(BAR_ICON_SIZE, BAR_ICON_SIZE)
@@ -417,14 +425,14 @@ class ActionToolbar(QWidget):
         self._tip(self.btn_redo, tr("Redo"), "redo")
 
         self.btn_rot_l = QToolButton()
-        self.btn_rot_l.setIcon(_icon("mdi6.file-rotate-left"))
+        self.btn_rot_l.setIcon(line_icon("rotate_ccw"))
         self._tip(self.btn_rot_l, tr("Rotate CCW"), "rotate_ccw")
         self.btn_rot_r = QToolButton()
-        self.btn_rot_r.setIcon(_icon("mdi6.file-rotate-right"))
+        self.btn_rot_r.setIcon(line_icon("rotate_cw"))
         self._tip(self.btn_rot_r, tr("Rotate CW"), "rotate_cw")
         self.btn_flip_h = QToolButton()
         self.btn_flip_h.setCheckable(True)
-        self.btn_flip_h.setIcon(_icon("fa5s.arrows-alt-h", checkable=True))
+        self.btn_flip_h.setIcon(line_icon("flip", color_on=THEME.text_primary))
         self._tip(self.btn_flip_h, tr("Flip Horizontal"), "flip_h")
         self.btn_flip_v = QToolButton()
         self.btn_flip_v.setCheckable(True)
@@ -649,8 +657,8 @@ class ActionToolbar(QWidget):
         )
 
         # The pill's own shortcuts to the tools and views a scan needs most.
-        self.btn_crop = self._action_button(_icon("fa5s.crop-alt"), tr("Crop"), "manual_crop", lambda: self._arm_tool("manual_crop"))
-        self.btn_level = self._action_button(_icon("mdi6.angle-acute"), tr("Level"), "straighten", lambda: self._arm_tool("straighten"))
+        self.btn_crop = self._action_button(line_icon("crop"), tr("Crop"), "manual_crop", lambda: self._arm_tool("manual_crop"))
+        self.btn_level = self._action_button(line_icon("level"), tr("Level"), "straighten", lambda: self._arm_tool("straighten"))
         self.btn_before_after = self._action_button(
             QIcon(),
             tr("Before / After: split against the default conversion; drag the divider"),
@@ -659,14 +667,16 @@ class ActionToolbar(QWidget):
         )
         self.btn_before_after.setText(tr("Before / After"))
         self.btn_before_after.setCheckable(True)
+        self.btn_before_after.setProperty("bar_chip", True)
         self.btn_fit = self._action_button(QIcon(), tr("Fit to Window"), "fit_view", self._on_fit_clicked)
         self.btn_fit.setText(tr("Fit"))
+        self.btn_fit.setProperty("bar_text", True)
         for btn in (self.btn_before_after, self.btn_fit):
             btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
 
         self.btn_overflow = QToolButton()
         self.btn_overflow.setObjectName("toolbar_overflow")
-        self.btn_overflow.setIcon(_icon("fa5s.ellipsis-h"))
+        self.btn_overflow.setIcon(line_icon("more"))
         self.btn_overflow.setToolTip(tr("More actions"))
         self.btn_overflow.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
 
@@ -874,15 +884,16 @@ class ActionToolbar(QWidget):
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
             btn.setToolTip(wrap_tooltip(btn.toolTip()))
 
-        # The file-rotate glyphs (page plus arrow) read as a blob at the standard icon size.
-        # A touch larger keeps the page and arrow legible without changing the button's own
-        # footprint, since btn_height still applies.
+        # The Light Table row's file-rotate glyphs read as a blob at the standard icon size.
         rotate_icon_size = QSize(BAR_ICON_SIZE + 4, BAR_ICON_SIZE + 4)
         for btn in (self.btn_rot_l, self.btn_rot_r):
-            btn.setIconSize(rotate_icon_size)
             btn.setFixedHeight(btn_height)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
             btn.setToolTip(wrap_tooltip(btn.toolTip()))
+        # The pill's icons are thin line glyphs, each in a button of one width.
+        for btn in (self.btn_rot_l, self.btn_rot_r, self.btn_flip_h, self.btn_crop, self.btn_level, self.btn_overflow):
+            btn.setIconSize(QSize(LINE_ICON_SIZE, LINE_ICON_SIZE))
+            btn.setFixedWidth(ICON_BUTTON_WIDTH)
         for btn in (
             self.btn_zoom,
             self.btn_tools,
@@ -2086,18 +2097,26 @@ class ActionToolbar(QWidget):
         super().paintEvent(event)
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.setPen(QPen(QColor(THEME.border_primary), 1))
-        p.setBrush(QColor(THEME.bg_input))
         rects = self._track_rects()
         if not rects:
             return
-        # One pill around every run, with the dividers inside it.
+        # One pill around every run, with the dividers inside it, floating on a soft shadow.
         pill = QRect()
         for rect in rects:
             pill = pill.united(rect)
-        pad = BAR_TRACK_PAD
-        side = pad + THEME.space_xs
-        p.drawRoundedRect(QRectF(pill).adjusted(-side, -pad, side, pad), THEME.radius_lg, THEME.radius_lg)
+        pad = _PILL_PAD
+        outline = QRectF(pill).adjusted(-pad, -pad, pad, pad)
+        radius = THEME.radius_lg + 2
+        p.setPen(Qt.PenStyle.NoPen)
+        shadow = QColor(THEME.mark_shadow)
+        for step in range(1, _PILL_SHADOW + 1):
+            shadow.setAlphaF(0.05 * (1 - step / (_PILL_SHADOW + 1)))
+            p.setBrush(shadow)
+            grow = float(step)
+            p.drawRoundedRect(outline.adjusted(-grow, -grow + 3, grow, grow + 3), radius + grow, radius + grow)
+        p.setPen(QPen(QColor(THEME.glass_edge), 1))
+        p.setBrush(QColor(THEME.bar_pill_bg))
+        p.drawRoundedRect(outline.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius)
 
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)

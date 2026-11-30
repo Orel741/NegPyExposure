@@ -1177,10 +1177,8 @@ def test_each_run_of_buttons_sits_flat_in_one_track():
 
 def test_the_pill_shows_its_side_edges():
     """The bar's row containers must not paint over the pill behind them."""
-    from PyQt6.QtGui import QColor
-
-    from negpy.desktop.view.styles.templates import BAR_TRACK_PAD, load_stylesheet
-    from negpy.desktop.view.styles.theme import THEME
+    from negpy.desktop.view.canvas.toolbar import _PILL_PAD
+    from negpy.desktop.view.styles.templates import load_stylesheet
 
     tb = _make_toolbar()
     tb.setStyleSheet(load_stylesheet())
@@ -1195,10 +1193,12 @@ def test_the_pill_shows_its_side_edges():
     pill = tracks[0]
     for t in tracks[1:]:
         pill = pill.united(t)
-    reach = int(BAR_TRACK_PAD + THEME.space_xs + 0.5)
     y = pill.center().y()
-    assert image.pixelColor(pill.left() - reach, y) == QColor(THEME.border_primary), pill
-    assert image.pixelColor(pill.right() + reach, y) == QColor(THEME.border_primary), pill
+    inside = _PILL_PAD - 2
+    left, right = image.pixelColor(pill.left() - inside, y), image.pixelColor(pill.right() + inside, y)
+    outside = image.pixelColor(pill.left() - _PILL_PAD - 30, y)
+    assert left == right, pill
+    assert left != outside, pill
     tb.close()
 
 

@@ -104,10 +104,11 @@ class _NoScrollSlider(QSlider):
         handle_w = HANDLE_SIZE
         usable = max(1, self.width() - handle_w)
         cy = self.height() / 2
-        left, right = handle_w / 2, handle_w / 2 + usable
+        left = handle_w / 2
         enabled = self.isEnabled()
         gradient_colors = getattr(self, "_track_gradient", None)
-        track = QRectF(left, cy - TRACK_HEIGHT / 2, right - left, TRACK_HEIGHT)
+        # The track spans the row edge to edge, under the label and value; the knob overhangs its ends.
+        track = QRectF(0, cy - TRACK_HEIGHT / 2, self.width(), TRACK_HEIGHT)
         p.setPen(Qt.PenStyle.NoPen)
         if gradient_colors and enabled:
             gradient = QLinearGradient(track.left(), 0, track.right(), 0)

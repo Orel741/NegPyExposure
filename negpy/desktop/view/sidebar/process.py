@@ -5,7 +5,7 @@ import os
 
 import numpy as np
 from PyQt6.QtCore import QRectF, Qt
-from PyQt6.QtGui import QColor, QPainter, QPen
+from PyQt6.QtGui import QColor, QPainter
 from PyQt6.QtWidgets import (
     QHBoxLayout,
     QVBoxLayout,
@@ -108,36 +108,52 @@ def _picked_densities(picked: tuple | None, roll: bool = False) -> str:
 
 
 class FilmBaseSwatch(QWidget):
-    """A ring filled with the film base's own color, the orange mask the picked Dmin measured."""
+    """An orange ring around a disc of the film base's own color: the picked Dmin, or else the base
+    the last render read from the scan."""
 
-    SIZE = 40
+    SIZE = 44
+    # The orange ring's width and the dark gap between it and the disc.
+    RING = 4
+    GAP = 3
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self.setFixedSize(self.SIZE, self.SIZE)
         self._color: QColor | None = None
+        self._read: QColor | None = None
+
+    @staticmethod
+    def _base_color(log_t) -> QColor | None:
+        values = list(log_t) if isinstance(log_t, (tuple, list)) else []
+        if len(values) != 3:
+            return None
+        transmittance = [10.0 ** min(0.0, float(v)) for v in values]
+        top = max(transmittance)
+        return QColor(*(round(255 * (t / top) ** (1 / 2.2)) for t in transmittance))
 
     def set_picked(self, picked: tuple | None) -> None:
-        values = list(picked) if isinstance(picked, (tuple, list)) else []
-        if len(values) != 3:
-            self._color = None
-        else:
-            transmittance = [10.0 ** min(0.0, float(v)) for v in values]
-            top = max(transmittance)
-            self._color = QColor(*(round(255 * (t / top) ** (1 / 2.2)) for t in transmittance))
+        self._color = self._base_color(picked)
+        self.update()
+
+    def set_read(self, density) -> None:
+        """The base the render read, as per-channel density; None keeps the disc dark."""
+        self._read = None if density is None else self._base_color(tuple(-float(d) for d in density))
         self.update()
 
     def paintEvent(self, event) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        ring = QRectF(self.rect()).adjusted(1.5, 1.5, -1.5, -1.5)
-        p.setPen(QPen(QColor(THEME.bg_primary), 2.5))
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        p.drawEllipse(ring)
-        if self._color is not None:
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(self._color)
-            p.drawEllipse(ring.adjusted(4, 4, -4, -4))
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor(THEME.bg_primary))
+        outer = QRectF(self.rect())
+        p.drawEllipse(outer)
+        p.setBrush(QColor(THEME.bg_input))
+        p.drawEllipse(outer.adjusted(self.RING, self.RING, -self.RING, -self.RING))
+        color = self._color or self._read
+        if color is not None:
+            inset = self.RING + self.GAP
+            p.setBrush(color)
+            p.drawEllipse(outer.adjusted(inset, inset, -inset, -inset))
         p.end()
 
 

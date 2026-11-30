@@ -15,7 +15,7 @@ class ThemeConfig:
     font_size_header: int = 14
     font_size_title: int = 16
     # The large Exposure figure over the Tone card's sliders.
-    font_size_readout: int = 30
+    font_size_readout: int = 34
     # Chart axis and swatch captions only: the one size below the reading scale.
     font_size_micro: int = 9
 
@@ -51,6 +51,9 @@ class ThemeConfig:
     # The open roll's row in the Library (#AARRGGBB).
     surface_button_open: str = "#14FFFFFF"
     bar_accent_edge: str = "#66F07B24"
+    # The canvas pill (#AARRGGBB): a gray glass over the photo, and the thin divider between its groups.
+    bar_pill_bg: str = "#B81C1D20"
+    bar_divider: str = "#1AFFFFFF"
     # An edited card's frame-scope stripe and lit Frame icon; a roll-scope card takes border_checked_hover.
     border_scope_frame: str = "#5D4B24"
     # The dot on an edited control. A warning takes a sign in warn_amber, never a dot.

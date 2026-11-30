@@ -88,6 +88,8 @@ BAR_TRACK_BUTTON_HEIGHT = BAR_BUTTON_HEIGHT - int(2 * BAR_TRACK_PAD)
 # The canvas strip and the controls panel's Find row share one height, so their edges line up.
 TOP_ROW_HEIGHT = BAR_BUTTON_HEIGHT + 2 * THEME.space_sm
 BAR_ICON_SIZE = 18
+# The thin line glyphs of the canvas pill, the title row and the Film Base card (styles/line_icons).
+LINE_ICON_SIZE = 16
 
 _default_btn_height: int | None = None
 

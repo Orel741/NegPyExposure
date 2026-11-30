@@ -66,7 +66,13 @@ _TAB_ICONS = {
     "history": "mdi6.history",
 }
 
-_HISTOGRAM_HEIGHT = 96
+_HISTOGRAM_HEIGHT = 82
+# The histogram card's full height, caption and margins included.
+_HISTOGRAM_CARD_HEIGHT = 128
+
+
+# The histogram, tab and action-bar cards share this width, as the left column shares LEFT_PANEL_WIDTH.
+RIGHT_PANEL_WIDTH = 330
 
 
 class RightPanel(QWidget):
@@ -78,6 +84,7 @@ class RightPanel(QWidget):
     def __init__(self, controller: AppController, library_tree: Optional[LibraryTree] = None):
         super().__init__()
         self.controller = controller
+        self.setFixedWidth(RIGHT_PANEL_WIDTH)
         self.library_tree = library_tree or LibraryTree(controller)
         # Heal/scratch tool suspended by leaving the Retouch tab; restored on return.
         self._suspended_retouch_tool = None
@@ -88,7 +95,7 @@ class RightPanel(QWidget):
     def _init_ui(self) -> None:
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(THEME.space_xl)
+        layout.setSpacing(THEME.space_2xl)
 
         def wrap_scroll(widget: QWidget) -> QScrollArea:
             scroll = QScrollArea()
@@ -148,7 +155,9 @@ class RightPanel(QWidget):
             for attr in page["sections"]:
                 getattr(cp, attr).set_bare(header=attr != "film_base_section")
 
-        layout.addWidget(glass_card(self.histogram_section, margins=THEME.space_sm))
+        histogram_card = glass_card(self.histogram_section, margins=THEME.space_sm)
+        histogram_card.setFixedHeight(_HISTOGRAM_CARD_HEIGHT)
+        layout.addWidget(histogram_card)
         layout.addWidget(glass_card(frame_page, stretch=0, margins=THEME.space_lg), 1)
         layout.addWidget(self._build_action_bar())
 
@@ -325,7 +334,7 @@ class RightPanel(QWidget):
         tab_specs.append(("history", tr("History"), tr("History"), self.history_panel, []))
 
         labels = [spec[1] for spec in tab_specs]
-        self.switcher = OverflowBar(height=38, min_item=PanelTab.min_width(labels, stacked=False))
+        self.switcher = OverflowBar(height=38, min_item=PanelTab.min_width(labels, stacked=False, text_only=True))
 
         self.stack = QStackedWidget()
         self.stack.setContentsMargins(0, THEME.space_lg, 0, 0)
