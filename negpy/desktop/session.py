@@ -2289,7 +2289,7 @@ class DesktopSessionManager(QObject):
             if moved:
                 batch.after[batch.active_hash] = self.state.config
             # An apply that changes no value can still release a lock, which Undo must give back.
-            relocked = any(rolls.card_locks_snapshot(self.repo, r, list(held)) != held for r, held in batch.locks.items())
+            relocked = any(rolls.card_locks_snapshot(self.repo, r, None, list(held)) != held for r, held in batch.locks.items())
             if batch.frames or moved or batch.roll_undo or relocked:
                 self.last_batch = batch
                 self.batch_recorded.emit()
@@ -2318,7 +2318,7 @@ class DesktopSessionManager(QObject):
         for roll_id, locks in batch.locks.items():
             for base, snapshot in locks.items():
                 cards = [c for c in rolls.ROLL_DEFAULT_FIELDS if c not in kept_cards.get(base, ())]
-                now_locks = rolls.card_locks_snapshot(self.repo, roll_id, [base])[base]
+                now_locks = rolls.card_locks_snapshot(self.repo, roll_id, None, [base])[base]
                 if any(now_locks[c] != snapshot[c] for c in cards):
                     relocked.add(base)
                 rolls.restore_card_locks(self.repo, roll_id, cards, {base: snapshot})
