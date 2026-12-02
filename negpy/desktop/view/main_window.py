@@ -1068,7 +1068,8 @@ class MainWindow(QMainWindow):
     def paintEvent(self, event) -> None:
         painter = QPainter(self)
         paint_backdrop(painter, getattr(self, "_bleed", None), QRectF(self.rect()))
-        self._paint_zoomed_frame(painter)
+        if hasattr(self, "canvas"):
+            self._paint_zoomed_frame(painter)
         painter.end()
 
     def resizeEvent(self, event) -> None:
