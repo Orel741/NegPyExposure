@@ -1,6 +1,6 @@
 import struct
 import sys
-from typing import Any, Optional, Tuple
+from typing import Any, List, Optional, Tuple
 
 import numpy as np
 import wgpu  # type: ignore
@@ -16,6 +16,12 @@ from negpy.infrastructure.display.icc_lut import DEFAULT_LUT_SIZE
 from negpy.kernel.system.logging import get_logger
 
 logger = get_logger(__name__)
+
+# Panels the canvas frosts the photo under (FROST_RECTS at most), and the taps of that blur.
+FROST_RECTS = 8
+FROST_TAPS = 48
+# Bytes of RenderUniforms: rect, transform, filt, frost and the rects, each a vec4 of f32.
+_UNIFORM_SIZE = 16 * (4 + FROST_RECTS)
 
 
 class GPUCanvasWidget(QWidget):
@@ -70,6 +76,10 @@ class GPUCanvasWidget(QWidget):
         self.fit_margin: float = 0.0
         # Logical px that panels cover on each side (left, top, right, bottom), as in CanvasOverlay.view_insets.
         self.view_insets: Tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)
+        # Panel rectangles (left, top, right, bottom, logical px) where the photo shows frosted.
+        self.frost_rects: List[Tuple[float, float, float, float]] = []
+        self.frost_sigma: float = 0.0
+        self.frost_radius: float = 0.0
 
         # Debounce resize to prevent context thrashing
         self.resize_timer = QTimer()
@@ -107,7 +117,7 @@ class GPUCanvasWidget(QWidget):
         self._configure_context()
 
         # Uniform buffer: 3 * vec4<f32>
-        self.uniform_buffer = self.device.create_buffer(size=48, usage=wgpu.BufferUsage.UNIFORM | wgpu.BufferUsage.COPY_DST)
+        self.uniform_buffer = self.device.create_buffer(size=_UNIFORM_SIZE, usage=wgpu.BufferUsage.UNIFORM | wgpu.BufferUsage.COPY_DST)
         self._upload_display_lut()
         self._create_render_pipeline(self.format)
         self._create_backdrop_pipeline(self.format)
@@ -375,11 +385,15 @@ class GPUCanvasWidget(QWidget):
                 logger.error(f"Failed to reconfigure WebGPU context on resize: {e}")
 
     def _create_render_pipeline(self, format: str) -> None:
-        shader_source = """
+        shader_source = (
+            f"const FROST_TAPS: i32 = {FROST_TAPS};\n"
+            + """
         struct RenderUniforms {
             rect: vec4<f32>,
             transform: vec4<f32>, // x: zoom, y: pan_x, z: pan_y, w: LUT grid size
-            filt: vec4<f32>       // x: image pixels per screen pixel
+            filt: vec4<f32>,      // x: image pixels per screen pixel
+            frost: vec4<f32>,     // x: rect count, y: blur sigma, z: corner radius (device px)
+            frost_rects: array<vec4<f32>, 8>  // left, top, right, bottom (device px)
         };
         @group(0) @binding(1) var<uniform> params: RenderUniforms;
 
@@ -485,12 +499,45 @@ class GPUCanvasWidget(QWidget):
             return col;
         }
 
+        fn under_panel(p: vec2<f32>) -> bool {
+            let r = params.frost.z;
+            for (var i = 0; i < i32(params.frost.x); i++) {
+                let b = params.frost_rects[i];
+                let c = (b.xy + b.zw) * 0.5;
+                let q = abs(p - c) - ((b.zw - b.xy) * 0.5 - vec2<f32>(r));
+                if (length(max(q, vec2<f32>(0.0))) + min(max(q.x, q.y), 0.0) <= r) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // A Gaussian of frost.y device px read on a golden-angle spiral: the photo seen through a panel.
+        fn frosted(uv: vec2<f32>) -> vec4<f32> {
+            let dims = vec2<f32>(textureDimensions(tex));
+            let sigma = params.frost.y / max(params.filt.x, 1e-3);
+            let reach = 2.5 * sigma;
+            var acc = vec4<f32>(0.0);
+            var total = 0.0;
+            for (var i = 0; i < FROST_TAPS; i++) {
+                let t = (f32(i) + 0.5) / f32(FROST_TAPS);
+                let d = reach * sqrt(t);
+                let a = f32(i) * 2.39996323;
+                let w = exp(-0.5 * (d / sigma) * (d / sigma));
+                acc += textureSampleBilinear(uv + vec2<f32>(cos(a), sin(a)) * d / dims) * w;
+                total += w;
+            }
+            return acc / total;
+        }
+
         @fragment
         fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
             // filt.x >= 1 = magnifying, the only regime the extra taps buy anything.
             // Must be if/else: assigning one then overwriting runs both.
             var col: vec4<f32>;
-            if (params.filt.x >= 1.0) {
+            if (params.frost.x > 0.0 && under_panel(in.pos.xy)) {
+                col = frosted(in.uv);
+            } else if (params.filt.x >= 1.0) {
                 col = textureSampleBicubic(in.uv);
             } else {
                 col = textureSampleBilinear(in.uv);
@@ -501,6 +548,7 @@ class GPUCanvasWidget(QWidget):
             return vec4<f32>(mapped, col.a);
         }
         """
+        )
         shader = self.device.create_shader_module(code=shader_source)
         self.bind_group_layout = self.device.create_bind_group_layout(
             entries=[
@@ -517,7 +565,7 @@ class GPUCanvasWidget(QWidget):
                     "visibility": wgpu.ShaderStage.VERTEX | wgpu.ShaderStage.FRAGMENT,
                     "buffer": {
                         "type": wgpu.BufferBindingType.uniform,
-                        "min_binding_size": 48,
+                        "min_binding_size": _UNIFORM_SIZE,
                     },
                 },
                 {
@@ -548,6 +596,19 @@ class GPUCanvasWidget(QWidget):
                 "targets": [{"format": format}],
             },
         )
+
+    def _frost_uniform(self, dpr: float) -> List[float]:
+        rects = self.frost_rects[:FROST_RECTS]
+        values = [float(len(rects)), self.frost_sigma * dpr, self.frost_radius * dpr, 0.0]
+        for rect in rects:
+            values.extend(v * dpr for v in rect)
+        return values + [0.0] * (4 * (FROST_RECTS - len(rects)))
+
+    def set_frost(self, rects: List[Tuple[float, float, float, float]], sigma: float, radius: float) -> None:
+        self.frost_rects = list(rects)
+        self.frost_sigma = sigma
+        self.frost_radius = radius
+        self.canvas.request_draw(self._draw_frame)
 
     def _draw_frame(self) -> None:
         if not self.render_pipeline or not self.context:
@@ -597,7 +658,7 @@ class GPUCanvasWidget(QWidget):
                 self.uniform_buffer,
                 0,
                 struct.pack(
-                    "ffffffffffff",
+                    f"{12 + 4 + 4 * FROST_RECTS}f",
                     (nx / ww) * 2.0 - 1.0,
                     1.0 - (ny / wh) * 2.0,
                     (nw / ww) * 2.0,
@@ -611,6 +672,7 @@ class GPUCanvasWidget(QWidget):
                     0.0,
                     0.0,
                     0.0,
+                    *self._frost_uniform(dpr),
                 ),
             )
 
@@ -624,7 +686,7 @@ class GPUCanvasWidget(QWidget):
                             "resource": {
                                 "buffer": self.uniform_buffer,
                                 "offset": 0,
-                                "size": 48,
+                                "size": _UNIFORM_SIZE,
                             },
                         },
                         {"binding": 2, "resource": self.lut_view},

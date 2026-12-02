@@ -230,6 +230,17 @@ class ImageCanvas(QWidget):
         """The part of the canvas that no panel covers: the frame fits and centers here."""
         return self.overlay.viewport_rect()
 
+    def set_frost(self, rects: list[QRectF], sigma: float, radius: float) -> None:
+        """Blur the photo by *sigma* px under *rects*, the panels over the canvas, rounded by *radius*."""
+        boxes = [(r.left(), r.top(), r.right(), r.bottom()) for r in rects]
+        if boxes == self.gpu_widget.frost_rects and sigma == self.gpu_widget.frost_sigma:
+            return
+        self.gpu_widget.set_frost(boxes, sigma, radius)
+        self.overlay.frost_rects = list(rects)
+        self.overlay.frost_sigma = sigma
+        self.overlay.frost_radius = radius
+        self.overlay.update()
+
     def set_view_insets(self, insets: QMarginsF) -> None:
         """The canvas lies under the whole window; *insets* are the sides that panels cover."""
         if insets == self.overlay.view_insets:

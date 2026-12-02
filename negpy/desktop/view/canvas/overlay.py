@@ -32,6 +32,7 @@ from negpy.desktop.converters import ImageConverter
 from negpy.desktop.session import UNCROPPED_PREVIEW_TOOLS, AppState, ToolMode
 from negpy.desktop.view.canvas.crop_guides import CropGuide, guide_shapes
 from negpy.desktop.view.canvas.printing_notes import notes_outline, notes_sheet, paint_card, paint_map
+from negpy.desktop.view.styles.backdrop import frosted_image
 from negpy.desktop.view.styles.color_vision import palette_for
 from negpy.desktop.view.styles.templates import with_alpha
 from negpy.desktop.view.styles.theme import THEME
@@ -408,6 +409,9 @@ def tone_weight(
 _LINE_HOVER_DEBOUNCE_MS = 90
 
 
+_FROST_WORK_SIGMA = 2.0
+
+
 class CanvasOverlay(QWidget):
     """
     Transparent overlay for image interaction (crop, guides) and CPU rendering fallback.
@@ -577,6 +581,11 @@ class CanvasOverlay(QWidget):
         self.fit_margin: float = 0.0
         # Sides of the widget that panels cover: the frame fits and centers in what is left.
         self.view_insets: QMarginsF = QMarginsF()
+        # Panels the photo shows frosted under, the blur in screen px and the panels' corner radius.
+        self.frost_rects: List[QRectF] = []
+        self.frost_sigma: float = 0.0
+        self.frost_radius: float = 0.0
+        self._frost_cache: Optional[Tuple[tuple, QImage]] = None
 
         self._view_rect: QRectF = QRectF()
 
@@ -1199,8 +1208,34 @@ class CanvasOverlay(QWidget):
         if not self._view_rect.isEmpty():
             if self._qimage:
                 painter.drawImage(self._view_rect, self._qimage)
+                self._draw_frosted(painter)
 
         self._draw_ui(painter)
+
+    def _draw_frosted(self, painter: QPainter) -> None:
+        """The CPU twin of the GPU shader's frost: the frame blurred where a panel covers it."""
+        under = [r for r in self.frost_rects if r.intersects(self._view_rect)]
+        if not under or self._qimage is None or self.frost_sigma <= 0.0:
+            return
+        sigma = self.frost_sigma * self._qimage.width() / max(1.0, self._view_rect.width())
+        key = (self._qimage.cacheKey(), round(sigma, 1))
+        if self._frost_cache is None or self._frost_cache[0] != key:
+            # Blur a copy shrunk to a sigma of _FROST_WORK_SIGMA px: the same look for far less work.
+            k = min(1.0, _FROST_WORK_SIGMA / max(sigma, 1e-3))
+            small = self._qimage.scaled(
+                max(1, round(self._qimage.width() * k)),
+                max(1, round(self._qimage.height() * k)),
+                Qt.AspectRatioMode.IgnoreAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            self._frost_cache = (key, frosted_image(small, sigma * k))
+        clip = QPainterPath()
+        for rect in under:
+            clip.addRoundedRect(rect, self.frost_radius, self.frost_radius)
+        painter.save()
+        painter.setClipPath(clip)
+        painter.drawImage(self._view_rect, self._frost_cache[1])
+        painter.restore()
 
     def _draw_ui(self, painter: QPainter) -> None:
         if self._view_rect.isEmpty():

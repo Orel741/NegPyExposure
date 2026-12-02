@@ -8,6 +8,7 @@ from PyQt6.QtCore import QByteArray, QMarginsF, QPoint, QRectF, Qt, QEvent, QTim
 from PyQt6.QtGui import QIcon, QPainter, QPixmap
 from PyQt6.QtWidgets import (
     QApplication,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QMainWindow,
@@ -37,7 +38,7 @@ from negpy.desktop.view.sidebar.pick_better_window import PickBetterWindow
 from negpy.desktop.view.sidebar.right_panel import RightPanel
 from negpy.desktop.view.sidebar.files import FileBrowser
 from negpy.desktop.view.update_notice import UpdateNotice
-from negpy.desktop.view.styles.backdrop import backdrop_image, paint_backdrop
+from negpy.desktop.view.styles.backdrop import GLASS_CARD_RADIUS, PANEL_FROST_SIGMA, backdrop_image, paint_backdrop
 from negpy.desktop.view.styles.templates import BOTTOM_BAR_HEIGHT, glass_card, hint_label, labeled_action
 from negpy.desktop.view.styles.theme import THEME
 from negpy.desktop.view.widgets.collapsible import fit_pane
@@ -1057,6 +1058,15 @@ class MainWindow(QMainWindow):
             QTimer.singleShot(0, self._sync_canvas_viewport)
         return super().eventFilter(obj, event)
 
+    def _panel_rects(self) -> list[QRectF]:
+        """The shown glass cards, in canvas coordinates: the photo shows frosted under them."""
+        rects = []
+        for card in self.findChildren(QFrame, "glass_card"):
+            # The canvas spans the window from its origin; a floating dock is a window of its own.
+            if card.isVisible() and not card.property("canvas") and card.window() is self:
+                rects.append(QRectF(card.rect().translated(card.mapTo(self, QPoint(0, 0)))))
+        return rects
+
     def _sync_canvas_viewport(self) -> None:
         """Spread the canvas over the window and fit the frame in the slot that the panels leave open."""
         slot = self.canvas_slot
@@ -1075,6 +1085,7 @@ class MainWindow(QMainWindow):
                 self.height() - top_left.y() - slot.height(),
             )
         )
+        self.canvas.set_frost(self._panel_rects(), PANEL_FROST_SIGMA, GLASS_CARD_RADIUS)
         area = open_area(self.canvas)
         self.empty_state.setGeometry(area)
         self.loading_overlay.setGeometry(area)

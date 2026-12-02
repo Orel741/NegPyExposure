@@ -14,6 +14,9 @@ BACKDROP_SIZE = (128, 80)
 BACKDROP_SIGMA = 7.0
 BACKDROP_SATURATION = 1.8
 BACKDROP_OPACITY = 0.6
+# The blur of the photo under a panel, in screen pixels, and the panels' corner radius (QFrame#glass_card).
+PANEL_FROST_SIGMA = 14.0
+GLASS_CARD_RADIUS = 16.0
 
 
 def _to_array(image: QImage) -> np.ndarray:
@@ -63,6 +66,11 @@ def backdrop_image(photo: QImage) -> QImage:
     ground = QColor(THEME.bg_dark)
     base = np.array([ground.redF(), ground.greenF(), ground.blueF()], np.float32)
     return _to_image(base + (vivid - base) * BACKDROP_OPACITY)
+
+
+def frosted_image(image: QImage, sigma_px: float) -> QImage:
+    """*image* blurred by *sigma_px* of its own pixels: the photo seen through a panel."""
+    return _to_image(gaussian_blur(_to_array(image), sigma_px))
 
 
 def paint_backdrop(painter: QPainter, image: QImage | None, window_rect: QRectF) -> None:
