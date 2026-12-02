@@ -4,7 +4,7 @@ from typing import Optional
 
 import numpy as np
 from PIL import Image
-from PyQt6.QtCore import QByteArray, QRectF, Qt, QEvent, QTimer, pyqtSignal
+from PyQt6.QtCore import QByteArray, QPoint, QRectF, Qt, QEvent, QTimer, pyqtSignal
 from PyQt6.QtGui import QIcon, QPainter, QPixmap
 from PyQt6.QtWidgets import (
     QApplication,
@@ -37,7 +37,7 @@ from negpy.desktop.view.sidebar.pick_better_window import PickBetterWindow
 from negpy.desktop.view.sidebar.right_panel import RightPanel
 from negpy.desktop.view.sidebar.files import FileBrowser
 from negpy.desktop.view.update_notice import UpdateNotice
-from negpy.desktop.view.styles.backdrop import backdrop_image, paint_backdrop
+from negpy.desktop.view.styles.backdrop import FROSTED_SIGMA, backdrop_image, frosted_image, paint_backdrop
 from negpy.desktop.view.styles.templates import BOTTOM_BAR_HEIGHT, glass_card, hint_label, labeled_action
 from negpy.desktop.view.styles.theme import THEME
 from negpy.desktop.view.widgets.collapsible import fit_pane
@@ -694,6 +694,7 @@ class MainWindow(QMainWindow):
         self.toolbar.btn_toggle_right.clicked.connect(self.toggle_controls_dock)
         self.controller.image_updated.connect(self._on_image_updated)
         self.controller.image_updated.connect(self._refresh_bleed)
+        self.canvas.view_changed.connect(self._on_canvas_view_changed)
         self.controller.session.asset_model.dataChanged.connect(self._refresh_bleed)
         self.controller.session.state_changed.connect(self._refresh_bleed)
         self.controller.preview_loaded.connect(self._refresh_image_info)
@@ -1035,9 +1036,39 @@ class MainWindow(QMainWindow):
         self.canvas.set_backdrop(self._bleed)
         self.update()
 
+    def _on_canvas_view_changed(self) -> None:
+        # Repaint while the frame runs past the canvas, and once more when it stops.
+        past = self._frame_runs_past()
+        if past or getattr(self, "_frame_was_past", False):
+            self.update()
+        self._frame_was_past = past
+
+    def _frame_runs_past(self) -> bool:
+        canvas = self.canvas
+        view = canvas.view_rect()
+        return canvas.isVisible() and not view.isEmpty() and not QRectF(canvas.rect()).contains(view)
+
+    def _paint_zoomed_frame(self, painter: QPainter) -> None:
+        """A zoomed frame runs on under the panels, frosted, where it leaves the canvas."""
+        if not self._frame_runs_past():
+            return
+        image = self.canvas.frame_image()
+        if image is None or image.isNull():
+            return
+        view = self.canvas.view_rect()
+        sigma = round(FROSTED_SIGMA * image.width() / max(1.0, view.width()) * 2.0) / 2.0
+        key = (image.cacheKey(), sigma)
+        if key != getattr(self, "_frosted_key", None):
+            self._frosted_key = key
+            self._frosted = frosted_image(image, sigma)
+        top_left = self.canvas.mapTo(self, QPoint(0, 0))
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        painter.drawImage(view.translated(top_left.x(), top_left.y()), self._frosted)
+
     def paintEvent(self, event) -> None:
         painter = QPainter(self)
         paint_backdrop(painter, getattr(self, "_bleed", None), QRectF(self.rect()))
+        self._paint_zoomed_frame(painter)
         painter.end()
 
     def resizeEvent(self, event) -> None:

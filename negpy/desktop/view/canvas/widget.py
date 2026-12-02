@@ -129,6 +129,8 @@ class ImageCanvas(QWidget):
     analysis_rect_changed = pyqtSignal(float, float, float, float, bool)
     analysis_confirmed = pyqtSignal()
     zoom_changed = pyqtSignal(float)
+    # The frame's place on screen moved: a zoom, a pan, a resize or a new frame.
+    view_changed = pyqtSignal()
     cursor_position_changed = pyqtSignal(float, float)
     cursor_left_canvas = pyqtSignal()
     local_mask_created = pyqtSignal(str, list)
@@ -377,8 +379,17 @@ class ImageCanvas(QWidget):
         w, h = max(1, size.width()), max(1, size.height())
         return thumb.copy((thumb.width() - w) // 2, (thumb.height() - h) // 2, w, h)
 
+    def view_rect(self) -> QRectF:
+        """The whole frame's rectangle in canvas coordinates, off-screen parts included."""
+        return QRectF(self.overlay._view_rect)
+
+    def frame_image(self) -> Optional[QImage]:
+        """A small copy of the displayed frame (see _navigator_image)."""
+        return self._navigator_image()
+
     def _sync_navigator(self) -> None:
         """Shown while part of the frame is off screen, in a view whose geometry the map shares."""
+        self.view_changed.emit()
         view = self.overlay._view_rect
         dims = self.display_size()
         visible = visible_part(view, QRectF(self.rect()))
