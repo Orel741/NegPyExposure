@@ -6,9 +6,11 @@ from unittest.mock import MagicMock, patch
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QPushButton, QWidget
 
+from negpy.desktop.settings_catalog import GEOMETRY_FIELDS, rows_for_fields, rows_for_section
 from negpy.desktop.view.sidebar.controls_panel import ControlsPanel
 from negpy.desktop.view.widgets.collapsible import CollapsibleSection
 from negpy.desktop.view.widgets.tab_header import TabHeader
+from negpy.desktop.view.widgets.segmented_choice import ToggleMenuButton
 
 
 def _card(count: int, hidden: bool = False) -> CollapsibleSection:
@@ -109,6 +111,36 @@ def _panel_stub(hidden=()) -> MagicMock:
     return panel
 
 
+def test_apply_offers_every_row_the_tabs_cards_own():
+    panel = _panel_stub()
+
+    with patch("negpy.desktop.view.sidebar.controls_panel.open_apply_dialog", return_value=None) as dialog:
+        ControlsPanel._apply_tab(panel, ("geometry", "lab"))
+
+    rows = dialog.call_args.kwargs["rows"]
+    assert rows == list(dict.fromkeys(rows_for_fields(GEOMETRY_FIELDS) + rows_for_section("lab")))
+
+
+def test_apply_leaves_out_a_card_the_mode_retired():
+    panel = _panel_stub(hidden=("color",))
+
+    with patch("negpy.desktop.view.sidebar.controls_panel.open_apply_dialog", return_value=None) as dialog:
+        ControlsPanel._apply_tab(panel, ("color", "lab"))
+
+    assert dialog.call_args.kwargs["rows"] == rows_for_section("lab")
+
+
+def test_a_card_with_no_catalog_rows_travels_with_nothing():
+    """Dodge & Burn counts on the header but has no row: a mask drawn on one frame means
+    nothing on the next."""
+    panel = _panel_stub()
+
+    with patch("negpy.desktop.view.sidebar.controls_panel.open_apply_dialog", return_value=None) as dialog:
+        ControlsPanel._apply_tab(panel, ("local",))
+
+    dialog.assert_not_called()
+
+
 def test_a_frame_tab_copies_and_a_roll_tab_pushes():
     """The copy icon copies to other frames; the film icon gives the roll this frame's changed cards."""
     assert "Apply to Frames" in TabHeader("Exposure").apply_btn.toolTip()
@@ -198,6 +230,37 @@ def test_the_edited_dot_shows_only_while_a_card_is_edited():
 
     header.bind([_card(1)])
     assert not header.edited_dot.isHidden()
+
+
+def test_pick_better_leads_the_exposure_header():
+    header = TabHeader("Exposure")
+    panel = MagicMock()
+    panel._pick_better_tooltip = ControlsPanel._pick_better_tooltip
+
+    ControlsPanel._add_pick_better(panel, header)
+    panel.pick_better_btn.click()
+
+    assert header._lead_track.row.indexOf(panel.pick_better_btn) == 0
+    panel.controller.toggle_pick_better.assert_called_once_with(force=True)
+
+
+def test_auto_mirror_shares_the_tone_cards_menu_beside_pick_better():
+    header = TabHeader("Exposure")
+    panel = MagicMock()
+    panel._pick_better_tooltip = ControlsPanel._pick_better_tooltip
+    auto = ToggleMenuButton("fa5s.magic", "", "Auto")
+    density = auto.add_toggle("Auto Density", "")
+    panel.tone_sidebar.auto_btn = auto
+
+    ControlsPanel._add_pick_better(panel, header)
+    ControlsPanel._add_auto_mirror(panel, header)
+
+    assert header._lead_track.row.indexOf(panel.auto_mirror_btn) == 1
+    assert panel.auto_mirror_btn.menu() is auto.choice_menu
+    density.setChecked(True)
+    assert panel.auto_mirror_btn.isChecked()
+    density.setChecked(False)
+    assert not panel.auto_mirror_btn.isChecked()
 
 
 def test_mirror_forwards_clicks_and_follows_its_source():

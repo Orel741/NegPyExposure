@@ -41,8 +41,7 @@ class BaseSidebar(QWidget):
         """Sets up the default QVBoxLayout."""
         self.layout = QVBoxLayout(self)
         self.layout.setContentsMargins(self.SIDE_MARGIN, 0, self.SIDE_MARGIN, 5)
-        # The mockup's slider pitch: a 32 px row and 7 px between rows.
-        self.layout.setSpacing(THEME.space_md + 1)
+        self.layout.setSpacing(THEME.space_lg)
 
     def _init_ui(self) -> None:
         """Override to add widgets to self.layout."""

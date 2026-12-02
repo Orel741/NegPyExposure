@@ -123,28 +123,7 @@ def test_an_edited_card_takes_a_dim_scope_stripe(qapp):
         assert header.pixelColor(1, header.height() // 2).name() == QColor(token).name(), scope
 
 
-def _over(top: str, base: str) -> str:
-    """The color of a translucent token painted over an opaque one."""
-    t, b = QColor(top), QColor(base)
-    a = t.alphaF()
-    return QColor.fromRgbF(
-        t.redF() * a + b.redF() * (1 - a), t.greenF() * a + b.greenF() * (1 - a), t.blueF() * a + b.blueF() * (1 - a)
-    ).name()
-
-
-def _near(got: str, want: str, tol: int = 3) -> bool:
-    g, w = QColor(got), QColor(want)
-    return max(abs(g.red() - w.red()), abs(g.green() - w.green()), abs(g.blue() - w.blue())) <= tol
-
-
-def _glass_track(got: tuple[str, str]) -> bool:
-    """A resting button on a card: the glass_edge rim and the surface_button fill, each over the card."""
-    card = QColor(THEME.bg_card).name()  # a grab drops the card's alpha
-    edge, fill = _over(THEME.glass_edge, card), _over(THEME.surface_button, card)
-    return _near(got[0], edge, 16) and _near(got[1], fill)
-
-
-def test_a_primary_button_is_the_accent_gradient(qapp):
+def test_a_primary_button_is_a_dark_red_fill(qapp):
     host = QWidget()
     host.setStyleSheet(load_stylesheet())
     button = labeled_action("fa5s.check", "Export", "", primary=True)
@@ -153,10 +132,7 @@ def test_a_primary_button_is_the_accent_gradient(qapp):
     image = host.grab().toImage()
     probe = button.geometry().topLeft() + QPoint(4, button.height() // 2)
 
-    middle = QColor.fromRgbF(
-        *((a + b) / 2 for a, b in zip(QColor(THEME.bg_primary_hover).getRgbF()[:3], QColor(THEME.progress_fill).getRgbF()[:3]))
-    )
-    assert _near(image.pixelColor(probe).name(), middle.name(), 12)
+    assert image.pixelColor(probe).name() == QColor(THEME.bg_primary).name()
 
 
 def test_a_progress_bar_fills_with_the_chip(qapp):
@@ -189,8 +165,9 @@ def test_a_button_sits_on_the_track_surface_in_a_subheader_too_and_a_flat_one_on
     def at(w, x):
         return image.pixelColor(w.geometry().left() + x, w.geometry().center().y()).name()
 
-    assert _glass_track((at(boxed, 0), at(boxed, 4)))
-    assert _glass_track((at(subheader, 0), at(subheader, 4)))
+    track = (QColor(THEME.border_primary).name(), QColor(THEME.bg_input).name())
+    assert (at(boxed, 0), at(boxed, 4)) == track
+    assert (at(subheader, 0), at(subheader, 4)) == track
     assert at(flat, 0) == QColor(THEME.bg_card).name()
 
 
@@ -227,7 +204,7 @@ def test_a_message_box_toggle_draws_as_a_labeled_toggle(qapp):
     toggle = box_toggle("Do Not Show Again")
     toggle.setFocusPolicy(Qt.FocusPolicy.NoFocus)  # the app's buttons take Tab focus only
     _host, image = _on_card(toggle)
-    assert _glass_track(_edge_and_fill(image, toggle))
+    assert _edge_and_fill(image, toggle) == (QColor(THEME.border_primary).name(), QColor(THEME.bg_input).name())
 
     toggle.setChecked(True)
     host, _image = _on_card(toggle)
@@ -269,15 +246,16 @@ def test_a_panel_tool_button_and_the_dropdown_faces_sit_on_the_track(qapp):
     editable.setEditable(True)
     editable.addItem("4000")
     editable.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+    track = (QColor(THEME.border_primary).name(), QColor(THEME.bg_input).name())
     for widget in (boxed, editable):
         _host, image = _on_card(widget)
-        assert _glass_track(_edge_and_fill(image, widget)), widget
+        assert _edge_and_fill(image, widget) == track, widget
 
     host, image = _on_card(gear)
-    assert _near(_edge_and_fill(image, gear)[0], QColor(THEME.border_focus).name(), 8), "the face shows the field's focus"
+    assert _edge_and_fill(image, gear)[0] == QColor(THEME.slider_disabled).name(), "the face shows the field's focus"
     gear._line.clearFocus()
     QTest.qWait(20)
-    assert _glass_track(_edge_and_fill(host.grab().toImage(), gear))
+    assert _edge_and_fill(host.grab().toImage(), gear) == track
     assert gear._arrow.text() == "" and not gear._arrow.icon().isNull()
 
 

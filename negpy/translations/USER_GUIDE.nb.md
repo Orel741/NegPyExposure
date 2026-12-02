@@ -2,17 +2,15 @@
 
 NegPy gjør skanninger av filmnegativer og dias til ferdige bilder. Originalfilene dine endres aldri. NegPy lagrer redigeringene dine i en lokal database. Velg språk under Innstillinger → Grensesnitt → Språk, og start NegPy på nytt. Systemstandard følger systemspråket og bruker engelsk når NegPy ikke har det språket. Når et panel mangler oversettelse, viser NegPy den engelske teksten.
 
-<!-- panel:library src:de45e9b9 -->
+<!-- panel:library src:9a5d5d3a -->
 ### Bibliotek
 
 Fanen **Bibliotek** (`Ctrl+L`) viser **rullene** dine. En rull er en navngitt gruppe bilder, vanligvis én film: en **mapperull** eller en **virtuell rull**. Importen husker mappen. NegPy flytter, gir nytt navn til eller sletter aldri filene dine.
 
-*   **Importer** under biblioteket gjør en mappe til én rull og åpner den. **⋮ → Importer undermapper som ruller…** gjør hver undermappe med bilder til en rull.
+*   **+**: **Importer mappe som rull…** gjør en mappe til én rull og åpner den. **Importer undermapper som ruller…** gjør hver undermappe med bilder til en rull.
 *   **Dobbeltklikk** en rull (eller trykk Enter) for å åpne den i filmstripen.
 *   **⋮** eller høyreklikk en rull: **Åpne**, **Last ut alle…** (den åpne rullen), **Rullanalyse**, **Gi nytt navn…**, **Finn mappe…**, **Lagre i mapperull**, **Gjenopprett fjernede bilder…** og **Slett…**. Gjenopprett fjernede bilder henter tilbake bildene som Fjern fra rull tok ut av en mapperull. Slett beholder filene og de delte redigeringene deres. Rullens innstillinger, grunnlag, filmbase, scener, kortlåser og redigeringene som bare ble gjort i den rullen, går tapt. Oppdater legger ikke til en slettet mapperull igjen.
-*   **⋮ → Sorter** ordner rullene etter navn eller dato. **⋮ → Oppdater** finner nye undermapper og teller bildene på nytt. **⋮ → Søkefiltre…** viser mappenavn som hoppes over (først `export`).
-*   **Vis**: alle bildene på den åpne rullen, eller bare de beholdte eller forkastede.
-*   **Aktiv mappe**: laster nye filer fra mappen til det nyeste bildet når en skanner lagrer dem. Prikken er blå mens den er på.
+*   **Filtrer ruller…** og **Sorter** hjelper deg å finne en rull. **⋮ → Oppdater** finner nye undermapper og teller bildene på nytt. **⋮ → Søkefiltre…** viser mappenavn som hoppes over (først `export`).
 
 En rull der mappen er borte, viser **mappen mangler**. **Finn mappe…** peker den mot den nye mappen. Et mappenavn som samsvarer med utstyret ditt ("penf" for "Pen F"), åpner Rullinnstillinger ferdig utfylt.
 
@@ -20,12 +18,12 @@ En mapperull inneholder bare filene i sin egen mappe. En fil du legger til fra e
 
 Bruk filmstripen for å lagre bildene i filmstripen som en rull. **Lagre i mapperull** gjør bilder som alle kommer fra én mappe, til rullen for den mappen. De andre filene i mappen vises som fjernet. **Lagre som virtuell rull…** beholder nøyaktig disse bildene, fra hvilke som helst mapper. Lagre i mapperull gjør også en virtuell rull fra én mappe til rullen for den mappen. Den nye rullen starter med den åpne rullens innstillinger, kortlåser og redigeringene som bare ble gjort i den rullen. Et bilde har én redigering i hver rull som inneholder det. Høyreklikk → **Rediger uavhengig i denne rullen** gir det en egen redigering i én rull.
 
-<!-- panel:frames src:3efe27ff -->
+<!-- panel:frames src:c1f54a29 -->
 ### Filmstripe
 
 **Filmstripen** under lerretet viser de åpne bildene på én rad. Dra den øvre kanten for å gjøre bildene større.
 
-Raden **⋯ → Rull** på verktøylinjen inneholder:
+Raden **Rull** på verktøylinjen inneholder:
 
 *   Navnet på rullen og antallet bilder, beholdte og forkastede.
 *   **Filterfeltet**: skriv en del av et filnavn, eller uttrykk som `film:portra iso:>=400` (se nedenfor). Søkeknappen, eller **Enter**, søker i hele biblioteket.
@@ -35,7 +33,7 @@ Raden **⋯ → Rull** på verktøylinjen inneholder:
 *   **Bruk**: kopierer valgte innstillinger fra dette bildet til utvalget eller rullen.
 *   **⋮**: **Legg til filer…**, **Legg til mappe…**, **Lagre i mapperull**, **Lagre som virtuell rull…**, **Oppdater miniatyrbilder**, **Aktiv mappe** (laster inn nye filer som en skanner lagrer i mappen til det nyeste bildet), **Last ut…**, **Last ut alle…** (tømmer filmstripen; rullen blir værende i biblioteket), **Tilbakestill bilder til standard…**, **Gjenopprett fjernede bilder…** og **Veiledning for filmstripen…**.
 
-**⋯ → Lysbord** åpner **lysbordet** (`Shift+G`): hele rullen i rader, for sortering. Et klikk velger et bilde, og et dobbeltklikk eller `Enter` åpner det. Verktøylinjen virker på de valgte bildene: **Behold**, **Forkast**, roter og speilvend, **Autobeskjær** og **Eksporter**, og ⋯ inneholder resten av høyreklikkmenyen. Glidebryteren **Bilder per rad**, `+` og `-`, eller `Ctrl` med rullehjulet endrer bildestørrelsen. `Esc` går tilbake, og det gjør også et lerretsverktøy eller en titt.
+Rutenettknappen åpner **lysbordet** (`Shift+G`): hele rullen i rader, for sortering. Et klikk velger et bilde, og et dobbeltklikk eller `Enter` åpner det. Verktøylinjen virker på de valgte bildene: **Behold**, **Forkast**, roter og speilvend, **Autobeskjær** og **Eksporter**, og ⋯ inneholder resten av høyreklikkmenyen. Glidebryteren **Bilder per rad**, `+` og `-`, eller `Ctrl` med rullehjulet endrer bildestørrelsen. `Esc` går tilbake, og det gjør også et lerretsverktøy eller en titt.
 
 #### Filtrering
 
@@ -52,13 +50,6 @@ Et vanlig ord samsvarer med filnavnet. `field:value`-uttrykk samsvarer med bilde
 | `keeper:` · `rejected:` · `edited:` | merkede eller redigerte bilder |
 
 Uttrykk kan kombineres: `film:portra iso:>=400 -rejected:`. Metadatauttrykk samsvarer bare med bilder der du har fylt ut metadataene. **Søk etter betydning** (slå det på i Innstillinger → Ytelse) finner bilder etter en beskrivelse, for eksempel "en hund på en strand".
-
-<!-- panel:histogram src:4472ed30 -->
-### Histogram
-
-De røde, grønne og blå tonene i bildet, fra svart til venstre til hvitt til høyre.
-
-*   **Histogram**: en topp ved venstre kant viser skygger som er helt svarte. En topp ved høyre kant viser høylys som er helt hvite.
 
 <!-- panel:analysis src:19903f64 -->
 ## 3. Analyseavlesning
@@ -115,35 +106,33 @@ Velg den delen av bildet du vil beholde, selv eller med autobeskjæring.
 
 Autobeskjæring krever at skannerlyset eller holderen er den lyseste delen av skanningen. Den lar et bilde være i fred når bildet er like lyst som lyset, eller når neste bilde fyller en stor del av én side. Beskjær et slikt bilde selv, eller bruk **Filmkant** og juster innover.
 
-<!-- panel:geometry src:15b4f44a -->
+<!-- panel:geometry src:913e25e7 -->
 ### 4.2 Rett opp
 
 Drei bildet og sett det i vater.
 
 *   **Roter** og **Speilvend**: drei bildet en kvart omdreining, eller speilvend det. Verktøylinjen har de samme knappene.
 *   **Vater**: tegn en linje langs horisonten eller en loddrett kant, så roteres bildet til det er i vater.
+*   **Rett mot film** (også på linjen i fanen Geometri): retter bildet inn etter kantene på filmen. Den ser bort fra innholdet i bildet, så et bilde tatt på skrå blir stående på skrå.
 *   **Finrotasjon**: dreier bildet litt. Positiv er med klokken.
-*   **Beskjær tomme hjørner**: beskjærer bort de tomme hjørnene som rotasjon etterlater.
+*   **Tilt** og **Sving** (fold): rett opp en bygning fotografert nedenfra (Tilt) eller en vegg fotografert fra siden (Sving). **Tegn linjer** angir begge ut fra linjer langs de fire filmkantene.
+*   **Beskjær tomme hjørner**: beskjærer bort de tomme hjørnene som rotasjon, Tilt og Sving etterlater.
 
-<!-- panel:film_base src:f51cdd4a -->
-### 5.0  Filmbase
+Beskjær før en stor Tilt eller Sving, ellers kan filmkanten komme til syne og gjøre kopien mørkere. Objektivforvrengning rettes i **Optikk** ([§10.3](#103-optics)).
 
-Det første steget i hver redigering. Den klare filmen mellom to bilder angir svartpunktet og fargebalansen.
+<!-- panel:color src:23d03265 -->
+### 5.1 Filtrering: fargebalanse
 
-*   **Mål filmkanten**: klikk den, og så på den klare filmkanten i bildet. NegPy spør om kanten gjelder hele rullen eller bare dette bildet. **Hele rullen** gir alle bildene på rullen samme base. × fjerner den, og NegPy måler bildet på nytt.
+Korrigerer fargen i kopien, slik fargefiltrene i et forstørrelsesapparat i mørkerommet gjør. **Global / Skygger / Høylys** bruker fargekontrollene på hele bildet, eller mest på de mørke eller lyse delene.
 
-<!-- panel:color src:303cb3d0 -->
-### 5.1 Farge
-
-Korrigerer fargen i bildet.
-
+*   **Velg WB**: klikk på noe i bildet som skal være grått, så korrigerer NegPy fargen slik at det blir grått.
 *   **Temperatur**: gjør bildet varmere eller kaldere.
-*   **Velg HB** (pipetten): klikk på noe i bildet som skal være grått, så korrigerer NegPy fargen slik at det blir grått.
-*   **Fargetone**: flytter fargene mot grønt (negativ) eller mot magenta (positiv). Temperatur endrer den ikke.
-*   **Metning**: hvor sterke fargene er. 1 er uendret, 0 er svart-hvitt.
-*   **Fjerning av fargestikk**: fjerner et fargestikk som er ulikt i de mørke og lyse delene av bildet. Den starter på 0,5. Blader, himmel og vann regnes ikke som grått, så de beholder fargen.
+*   **Cyan / Magenta / Gul**: forskyver fargen mellom cyan og rødt, magenta og grønt, eller gult og blått.
+*   **Fargering** (`Shift+F`): viser bildet som et rutenett av litt ulike farger. Klikk den som ser riktig ut. `Esc` lukker den.
+*   **Fjerning av fargestikk**: fjerner et fargestikk som er ulikt i de mørke og lyse delene av bildet. Den starter på 0,5 (halvparten) for fargenegativer og på 0 for dias. Blader, himmel og vann regnes ikke som grått, så de beholder fargen.
+*   **Filter**: et farget filter, som på kameraobjektivet for svart-hvitt-film. Det vises bare for et fargenegativ eller fargedias i S/H, og erstatter kontrollene ovenfor. Hvert filter gjør fargene motsatt av sin egen mørkere. Gul #8, Dyp gul #15, Oransje #21 og Rød #25 gjør en blå himmel mørkere, trinn for trinn. Rød gjør også blader mørke og hud blek. Gulgrønn #11 og Grønn #58 gjør blader lysere og hud mørkere. Ingen gir utseendet til en vanlig svart-hvitt-film.
 
-<!-- panel:tone src:b5067514 -->
+<!-- panel:tone src:c50f5a77 -->
 ### 5.2 Tone: lyshet og kontrast
 
 Hvor lyst eller mørkt bildet er, og hvor mye kontrast det har. Hver glidebryter starter på 0, og et dobbeltklikk setter den tilbake.
@@ -154,6 +143,20 @@ Hvor lyst eller mørkt bildet er, og hvor mye kontrast det har. Hver glidebryter
 *   **Kontrast**: forskjellen mellom mørke og lyse toner. Høyere gir mer kontrast.
 *   **Lyse toner** / **Mørke toner**: gjør bare høylysene eller bare skyggene lysere (positiv) eller mørkere (negativ).
 *   **Hvitt** / **Svart**: flytter hvitpunktet eller svartpunktet. Positiv Hvitt gjør de lyseste tonene lysere. Negativ Svart gjør de mørkeste tonene dypere.
+*   **Auto** (tryllestaven, også på linjen i fanen Eksponering): **Autotetthet** og **Autogradering** angir lyshet og kontrast for hvert bilde. Begge er av i starten. Glidebryterne justerer da fra de automatiske verdiene. Høyreklikk tryllestaven for å slå begge på eller av. Auto-menyen har også:
+    *   **Angi mål…**: lysheten og kontrasten Auto sikter mot.
+    *   **Bak inn autotetthet/-gradering**: beholder de automatiske verdiene for dette bildet og slår av Auto for det.
+    *   **Hold svart**: når du gjør skyggene lysere, forblir de dypeste svarttonene svarte.
+*   **Prøvestripe** (`Shift+T`): et rutenett av versjoner med ulik lyshet og kontrast. Klikk den du liker. `Esc` lukker den.
+*   **Avansert** (fold): mørkeromskontrollene.
+    *   **Kopitetthet**: eksponeringstiden under forstørrelsesapparatet. Lavere er lysere.
+    *   **Global / R / G / B**: R, G eller B bruker graderingene på bare én farge, for et fargestikk som er ulikt i skygger og høylys.
+    *   **Skyggegradering** / **Høylysgradering**: kontrast bare i skyggene eller høylysene.
+    *   **Forbelysning**: henter tilbake detaljer i de lyseste områdene.
+    *   **Diffusjon**: en myk glød; mørke områder sprer seg inn i lyse.
+    *   **Kontrastmaske**: åpner store mørke områder og holder tilbake store lyse, og beholder fine detaljer.
+
+**Hvitpunkt** og **Svartpunkt** er på kortet **Lysmåling** i fanen Rull ([§10.6](#106-metering-negative--positive)).
 
 <!-- panel:paper src:68d214d6 -->
 ### 5.3 Papirrespons: papiret
@@ -188,14 +191,19 @@ Tegn en form, og gjør så bare det området lysere (skygging) eller mørkere (e
 
 **Kopieringsnotater** (`Shift+N`) markerer maskene på bildet med numre og verdier, slik notatene til en kopist gjør.
 
-<!-- panel:lab src:a60b94ea -->
-### 6.1 Detaljer
+<!-- panel:lab src:e8e4a89c -->
+### 6.1 Lab: farge og detaljer
 
-Skarphet og fargestøy.
+Justeringene en laboratorieskanner gjør etter kopien.
 
-*   **Skarphet**: gjør detaljer skarpere uten fargede kanter. Folden har **Metode** (Uskarp maske gir skarpere kanter; Dekonvolusjon opphever skannerens uskarphet), **Radius** (størrelsen på detaljene, i eksporterte piksler) og **Maskering** (gjør bare kanter skarpere, så himmel og hud holder seg glatte).
-*   **Automaskering** (tryllestaven ved Metode): setter Maskering ut fra kornet i hvert bilde. Maskering viser verdien som brukes, og et drag flytter den opp eller ned derfra.
-*   **Kromastøyreduksjon**: fjerner farget korn og fargestøy. Detaljene blir. Den starter på 2,5.
+*   **Kroma**: fargestyrke. 1 er uendret, 0 er svart-hvitt.
+*   **Hudbeskyttelse**: hindrer at hudtoner får for sterk farge.
+*   **Kromastøyreduksjon**: fjerner fargede prikker. Filmkornet blir stående. Den er på 2,5 for fargefilm.
+*   **Skarphet**: gjør detaljer skarpere uten fargede kanter. Folden inneholder **Metode** (Uskarp maske gjør kantene skarpere; Dekonvolusjon opphever skannerens uskarphet), **Radius** (størrelsen på detaljene, i eksporterte piksler; vurder den i **Eksportstørrelse** eller med **Kornfokuserer**) og **Maskering** (gjør bare kanter skarpere, så himmel og hud holder seg jevne).
+*   **Automaskering** (tryllestaven ved siden av Metode, også i fanehodet): angir Maskering ut fra kornet i hvert bilde. Maskering viser verdien som brukes, og en dragning flytter den opp eller ned derfra. En eksport måler kornet på nytt i sin egen størrelse.
+*   **CLAHE**: lokal kontrast, for å få frem detaljer. Sterke verdier kan se unaturlige ut.
+*   **Glød** (folden Effekter): en myk glød rundt lyse områder, som den myke fokusen i en minilab-skanner.
+*   **Halasjon** (folden Effekter): en rød glød rundt lyse områder, slik noen filmer gir.
 
 <!-- panel:altproc src:1b810792 -->
 ### 6.2 Alternative prosesser
@@ -261,14 +269,14 @@ Fjerner støv, hår og riper. Hver reparasjon bygges opp fra den rene filmen run
 *   **Klon**: kopierer film fra et annet område over en feil som Lege ikke kan rette. Det første klikket (eller `Alt`-klikk) velger kilden; mal så. **Angi kilde** velger en ny. **Tilpass tone** henter lysheten og fargen rundt feilen. **Styrke** angir hvor mye den dekker, **Mykning** hvor myk kanten er.
 *   **Angre siste** og **Fjern alle** fjerner manuelle reparasjoner; høyreklikk en på bildet for å slette den.
 
-<!-- panel:finish src:fd647132 -->
-### 7.2 Kant
+<!-- panel:finish src:0e98fdde -->
+### 7.2 Etterbehandling: vignett, negativholder, kant
 
-En passepartout rundt bildet, i eksportvinduet. De andre kontrollene vises når Bredde ikke er 0.
+Hvordan kopien presenteres. De andre glidebryterne for hver effekt vises når den første glidebryteren ikke er 0.
 
-*   **Bredde**: legger en passepartout rundt bildet.
-*   **Vekt nederst**: gjør bunnen bredere, som på en innrammingspassepartout.
-*   **Farge**: **Papirhvitt** matcher papiret, **Egendefinert** bruker en farge du velger.
+*   **Vignett**: **Etterbelysning** gjør kantene mørkere (positiv) eller lysere (negativ). **Størrelse** angir hvor langt den når. **Rundhet** går fra rund (0) til formen på kopien (1).
+*   **Filet negativholder**: **Bredde** tegner en grov svart ramme rundt bildet, slik en negativholder i mørkerommet som er filt bredere, gjør. **Ruhet**, **Lysspredning** (en grå glød utenfor rammen) og **Hjørner** former den.
+*   **Kant**: **Bredde** legger et passepartout rundt kopien. **Vekt nederst** gjør den nedre kanten bredere, som på et passepartout til innramming. **Farge**: **Papirhvitt** tilpasser seg papiret, **Egendefinert** bruker en farge du velger.
 
 <!-- panel:leak src:60285833 -->
 ### 7.3 Lyslekkasje

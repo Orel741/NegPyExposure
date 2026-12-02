@@ -28,30 +28,32 @@ For the math behind each step, read [PIPELINE.md](PIPELINE.md).
 
 *   **Canvas** (center): the picture. Scroll or pinch to zoom, drag to pan, and double-click to switch between fit and 100%. Right-click for view options, copy and paste of settings, resets and **Unload**.
 *   **Film Strip** (under the canvas): the open frames in one row. Drag its top edge to resize it; `Ctrl+[` folds it away.
-*   **Toolbar** (under the picture): rotate, flip, **Crop**, **Level**, **Before / After** and **Fit**. The **⋯** menu holds every other action: the **Photo** and **Roll** rows, the **Light Table**, the panels and **Preferences…**. Right-click the toolbar and choose **Edit Toolbar…** to change its buttons. **Roll** holds the Film Strip's filter, sort and roll actions.
-*   **Top row**: the open roll's name, with **Find**, **Undo** and **Redo** at the right.
-*   **Library** (left): your rolls, with **Import** and **Export** under them.
-*   **Controls** (right): the histogram, the tabs **Adjust**, **Crop**, **Retouch** and **History**, and the **Copy**, **Paste**, **Sync** and **Reset** buttons.
-*   **Frame Info** (`I`): the strip above the canvas. It shows the file name on the left, the frame's place in the roll on the right, and messages in the middle. **Full** adds the size, film, camera and print recipe. A running job fills the bar along its bottom edge, one segment per frame for a short batch; **Abort** stops it.
+*   **Toolbar** (bottom): **Photo** holds navigation, zoom, rotate, **Tools** (crop, pickers, masks, retouching), undo, the **Print** menu (Before / After and the peeks), **Roll Average**, **Export** and **Overlays**. **Export** does what the Export panel's button does, and its chevron picks the frames. **Roll** holds the Film Strip's import, filter, sort and roll actions. The **⋯** menu holds every action, **Preferences…** included.
+*   **Controls** (right): the tabs **Library**, **Roll**, **Frame**, **Metadata**, **Export** and **Scan**. Only Roll and Frame change the picture. Drag the panel by its top edge to float it.
+*   **Frame Info** (`I`): the strip above the canvas. It shows the file name, film and size on the left, the print recipe on the right, and messages in the middle. A running job fills the bar along its bottom edge, one segment per frame for a short batch; **Abort** stops it.
 
 **Shift+H** hides the panels, and **Reset Panel Layout** (Preferences → Interface, or `Ctrl+Shift+L`) restores them. With nothing open, the canvas offers **Load Scans…** and **Take the Tour**.
 
 ### The workflow
 
-1.  Click **Import** under the Library to import a folder as a roll, then open a frame.
-2.  On the **Adjust** tab, click **Sample Film Border**, then the clear film between two frames. Choose **Whole Roll** or **This Frame Only**.
-3.  On the **Crop** tab, crop and straighten.
-4.  On the **Adjust** tab, set brightness, contrast, color and detail. Remove dust on the **Retouch** tab.
-5.  **Copy** and **Paste…** or **Sync…** share the settings with other frames.
-6.  Click **Export…**, set the file, size, border and folder, then click **Export**.
+1.  On the **Library** tab, import a folder as a roll and open it.
+2.  On the **Roll** tab, check **Setup** (film type and scanner).
+3.  On **Frame › Geometry**, crop and straighten. Then run **Roll Analysis** on the Roll tab, so the frames match.
+4.  On the other **Frame** tabs, set brightness, contrast and color (**Exposure**), the look (**Look**), and remove dust (**Finish**).
+5.  Export on the **Export** tab.
 
 | Tab | Cards |
 |---|---|
-| **Adjust** | Film Base · Tone · Color · Detail · Light Leak |
-| **Crop** | Crop · Straighten |
-| **Retouch** | Retouch · Dodge & Burn |
-| **History** | Work prints · Edit history |
-| **Export…** (window) | Border · File · Proof · Presets · Alongside Exports |
+| **Roll** | Setup · Raw Decode · Optics · Calibration · Metering · Roll Analysis · Frame Assembly |
+| **Frame › Geometry** | Crop · Straighten |
+| **Frame › Exposure** | Filtration · Tone · Paper Response · Dodge & Burn |
+| **Frame › Look** | Lab · Alternative Processes · Toning |
+| **Frame › Finish** | Retouch · Finishing |
+| **Frame › Favorites** (star) | Your chosen sliders · Presets |
+| **Frame › History** (clock) | Work prints · Edit history |
+| **Metadata** | Metadata Preview · Shot · Process · Presets · My Gear |
+| **Export** | File · Proof · Presets · Alongside Exports |
+| **Scan** | Scanner · the scanner's cards · Output |
 
 ### Using the controls
 
@@ -111,27 +113,25 @@ If Windows blocks the default data folder, NegPy suggests `%LOCALAPPDATA%\NegPy\
 <!-- panel:library -->
 ### Library
 
-The **Library** (`Ctrl+L`) lists your **rolls**. A roll is a named group of frames, usually one film: a **folder roll** or a **virtual roll**. Importing records the folder; NegPy never moves, renames or deletes your files.
+The **Library** tab (`Ctrl+L`) lists your **rolls**. A roll is a named group of frames, usually one film: a **folder roll** or a **virtual roll**. Importing records the folder; NegPy never moves, renames or deletes your files.
 
-*   **Import** under the Library makes one roll of a folder and opens it. **⋮ → Import Subfolders as Rolls…** makes a roll of each subfolder that holds images.
+*   **+**: **Import Folder as a Roll…** makes one roll of a folder and opens it. **Import Subfolders as Rolls…** makes a roll of each subfolder that holds images.
 *   **Double-click** a roll (or press Enter) to open it in the Film Strip.
-*   **⋮** or right-click a roll: **Open**, **Unload All…** (the open roll), **Roll Analysis**, **Rename…**, **Locate Folder…**, **Save to Folder Roll**, **Restore Removed Frames…** and **Delete…**. Delete keeps the files and their shared edits. It loses the roll's settings, baseline, film base, scenes, card locks and the edits made only in that roll, and Refresh does not add a deleted folder roll again.
-*   **⋮ → Sort** orders the rolls by name or date. **⋮ → Refresh** finds new subfolders and recounts the frames. **⋮ → Discovery Filters…** lists folder names to skip (`export` at first).
-*   **Show**: all frames of the open roll, or only its keepers or its rejects.
-*   **Hot Folder**: loads new files from the newest frame's folder as a scanner saves them. Its dot is blue while on.
+*   **⋮** or right-click a roll: **Open**, **Unload All…** (the open roll), **Roll Analysis**, **Rename…**, **Locate Folder…**, **Save to Folder Roll**, **Restore Removed Frames…** and **Delete…**. Restore Removed Frames brings back the frames that Remove from Roll took out of a folder roll. Delete keeps the files and their shared edits. It loses the roll's settings, baseline, film base, scenes, card locks and the edits made only in that roll, and Refresh does not add a deleted folder roll again.
+*   **Filter rolls…** and **Sort** help you find a roll. **⋮ → Refresh** finds new subfolders and recounts the frames. **⋮ → Discovery Filters…** lists folder names to skip (`export` at first).
 
-A roll whose folder was renamed or moved outside NegPy shows **folder missing**. **Locate Folder…** points it at the new folder.
+A roll whose folder was renamed or moved outside NegPy shows **folder missing**. **Locate Folder…** points it at the new folder. A folder name that matches your gear ("penf" for "Pen F") opens Roll Settings filled in.
 
 A folder roll holds only the files in its folder. A file you add from another folder stays for this session only.
 
-To save the frames in the Film Strip as a roll, use the Film Strip. **Save to Folder Roll** makes frames that all come from one folder that folder's roll; its other files show as removed. **Save as Virtual Roll…** keeps exactly these frames, from any folders. The new roll starts with the open roll's settings, card locks and the edits made only in that roll. A frame has one edit in every roll that holds it; right-click → **Edit Independently in This Roll** gives it its own edit in one roll.
+To save the frames in the Film Strip as a roll, use the Film Strip. **Save to Folder Roll** makes frames that all come from one folder that folder's roll; its other files show as removed. **Save as Virtual Roll…** keeps exactly these frames, from any folders. Save to Folder Roll also turns a virtual roll of one folder into that folder's roll. The new roll starts with the open roll's settings, card locks and the edits made only in that roll. A frame has one edit in every roll that holds it; right-click → **Edit Independently in This Roll** gives it its own edit in one roll.
 
 <!-- panel:frames -->
 ### Film Strip
 
 The **Film Strip** under the canvas shows the open frames in one row. Drag its top edge to make the frames larger.
 
-The toolbar's **⋯ → Roll** row holds:
+The toolbar's **Roll** row holds:
 
 *   The roll's name and count of frames, keepers and rejects.
 *   The **filter box**: type part of a file name, or terms such as `film:portra iso:>=400` (below). The search button, or **Enter**, searches the whole library.
@@ -141,7 +141,7 @@ The toolbar's **⋯ → Roll** row holds:
 *   **Apply**: copies chosen settings of this frame to the selection or the roll.
 *   **⋮**: **Add Files…**, **Add Folder…**, **Save to Folder Roll**, **Save as Virtual Roll…**, **Update Thumbnails**, **Hot Folder** (loads new files that a scanner saves in the newest frame's folder), **Unload…**, **Unload All…** (empties the Film Strip; the roll stays in the Library), **Reset Frames to Defaults…**, **Restore Removed Frames…** and **Film Strip Guide…**.
 
-**⋯ → Light Table** opens the **Light Table** (`Shift+G`): the whole roll in rows, for sorting. A click selects a frame, and a double-click or `Enter` opens it. The toolbar acts on the selected frames: **Keep**, **Reject**, rotate and flip, **Auto Crop** and **Export**, and ⋯ holds the rest of the right-click menu. Its **Frames per Row** slider, `+` and `-`, or `Ctrl` with the wheel change the frame size. `Esc` goes back, and so does a canvas tool or peek.
+The grid button opens the **Light Table** (`Shift+G`): the whole roll in rows, for sorting. A click selects a frame, and a double-click or `Enter` opens it. The toolbar acts on the selected frames: **Keep**, **Reject**, rotate and flip, **Auto Crop** and **Export**, and ⋯ holds the rest of the right-click menu. Its **Frames per Row** slider, `+` and `-`, or `Ctrl` with the wheel change the frame size. `Esc` goes back, and so does a canvas tool or peek.
 
 #### Filtering
 
@@ -178,13 +178,6 @@ The right-click menu also copies, pastes and resets settings, applies them to ot
 A scene is a group of frames shot in the same light. It gets its own Roll Analysis baseline, so its frames match each other. **Detect Scenes** in Roll Analysis finds these groups for you. To make one yourself, select frames, then right-click → **Scene → Group as Scene…**. The same menu adds and removes frames, runs **Analyze Scene…**, and renames or deletes the scene. **Sort → Scene** groups them in the strip. Scenes need a roll; without one, the **Scene** menu is grayed out.
 
 ---
-
-<!-- panel:histogram -->
-### Histogram
-
-The red, green and blue tones of the picture, from black on the left to white on the right.
-
-*   **Histogram**: a peak at the left edge shows shadows that are pure black. A peak at the right edge shows highlights that are pure white.
 
 <!-- panel:analysis -->
 ## 3. Analysis readout
@@ -227,9 +220,9 @@ The **Readouts** fold holds numbers about the scan. An amber value is a warning;
 
 ---
 
-## 4. Crop tab
+## 4. Geometry tab
 
-Two cards: **Crop** sets the part of the picture you keep, and **Straighten** turns and levels it. Both hold this frame's own values.
+Two cards: **Crop** sets the part of the picture you keep, and **Straighten** turns and levels it. Both hold this frame's own values. Their **Apply to Frames** button copies them to the selection or the whole roll ([§1](#frame-or-roll)).
 
 <!-- panel:autocrop -->
 ### 4.1 Crop
@@ -254,32 +247,30 @@ Turn the picture and make it level.
 
 *   **Rotate** and **Flip**: turn the picture a quarter turn, or mirror it. The toolbar has the same buttons.
 *   **Level**: draw a line along the horizon or a vertical edge, and the picture turns to make it level.
+*   **Square to Film** (also on the Geometry tab's bar): lines the picture up with the edges of the film. It ignores what is in the picture, so a photo taken at a tilt stays tilted.
 *   **Fine Rotation**: turns the picture by small amounts. Positive is clockwise.
-*   **Crop Empty Corners**: crops away the empty corners that rotation leaves.
+*   **Tilt** and **Swing** (fold): straighten a building shot from below (Tilt) or a wall shot from one side (Swing). **Draw Lines** sets both from lines along the four film edges.
+*   **Crop Empty Corners**: crops away the empty corners that rotation, Tilt and Swing leave.
+
+Crop before a large Tilt or Swing, or the film border can come into view and darken the print. Lens distortion is fixed in **Optics** ([§10.3](#103-optics)).
 
 ---
 
-## 5. Adjust tab
+## 5. Exposure tab
 
-These cards set the film base, brightness, contrast, color and detail of the picture.
-
-<!-- panel:film_base -->
-### 5.0 Film Base
-
-The first step of every edit. The clear film between two frames sets the black point and the color balance.
-
-*   **Sample Film Border**: click it, then click the clear film border on the picture. NegPy asks if the border is for the whole roll or only this frame. **Whole Roll** gives every frame of the roll the same base. The × clears it, and NegPy measures the frame again.
+These four cards set the brightness, contrast and color of the print.
 
 <!-- panel:color -->
-### 5.1 Color
+### 5.1 Filtration: color balance
 
-Corrects the color of the picture.
+Corrects the color of the print, as the color filters of a darkroom enlarger do. **Global / Shadows / Highlights** applies the color controls to the whole picture, or mostly to its dark or bright parts.
 
+*   **Pick WB**: click something in the picture that should be gray, and NegPy corrects the color to make it gray.
 *   **Temperature**: makes the picture warmer or cooler.
-*   **Pick WB** (the dropper): click something in the picture that should be gray, and NegPy corrects the color to make it gray.
-*   **Tint**: moves the colors toward green (negative) or toward magenta (positive). Temperature does not change it.
-*   **Saturation**: how strong the colors are. 1 is unchanged, 0 is black and white.
-*   **Cast Removal**: removes a color cast that differs between the dark and bright parts of the picture. It starts at 0.5. Leaves, sky and water do not count as gray, so they keep their color.
+*   **Cyan / Magenta / Yellow**: shift the color between cyan and red, magenta and green, or yellow and blue.
+*   **Ring-around** (`Shift+F`): shows the picture as a grid of slightly different colors. Click the one that looks right. `Esc` closes it.
+*   **Cast Removal**: removes a color cast that differs between the dark and bright parts of the picture. It starts at 0.5 (half) on color negatives and at 0 on slides. Leaves, sky and water do not count as gray, so they keep their color.
+*   **Filter**: a colored filter, as on the camera lens for black-and-white film. It shows only on a color negative or color slide in B&W, and replaces the controls above. Each filter darkens the colors opposite to its own. Yellow #8, Deep Yellow #15, Orange #21 and Red #25 make a blue sky darker, step by step. Red also makes leaves dark and skin pale. Yellow-Green #11 and Green #58 make leaves lighter and skin darker. None gives the look of a normal black-and-white film.
 
 <!-- panel:tone -->
 ### 5.2 Tone: brightness and contrast
@@ -292,6 +283,20 @@ How light or dark the picture is, and how much contrast it has. Each slider star
 *   **Contrast**: the difference between dark and light tones. Higher gives more contrast.
 *   **Lights** / **Darks**: lighten (positive) or darken (negative) only the highlights or only the shadows.
 *   **Whites** / **Blacks**: move the white point or the black point. Positive Whites brightens the lightest tones. Negative Blacks deepens the darkest tones.
+*   **Auto** (the wand, also on the Exposure tab's bar): **Auto Density** and **Auto Grade** set brightness and contrast for each frame. Both start off. The sliders then adjust from the automatic values. Right-click the wand to turn both on or off. The Auto menu also has:
+    *   **Set Targets…**: the brightness and contrast Auto aims for.
+    *   **Bake Auto Density/Grade**: keeps this frame's automatic values and turns Auto off for it.
+    *   **Hold Black**: when you lighten the shadows, the deepest blacks stay black.
+*   **Test Strip** (`Shift+T`): a grid of versions at different brightness and contrast. Click the one you like. `Esc` closes it.
+*   **Advanced** (fold): the darkroom controls.
+    *   **Print Density**: the exposure time under an enlarger. Lower is lighter.
+    *   **Global / R / G / B**: R, G or B applies the grades to one color only, for a cast that differs between shadows and highlights.
+    *   **Shadows Grade** / **Highlights Grade**: contrast in the shadows or the highlights only.
+    *   **Preflash**: brings back detail in the brightest areas.
+    *   **Diffusion**: a soft glow; dark areas spread into bright ones.
+    *   **Contrast Mask**: opens up large dark areas and holds back large bright ones, and keeps fine detail.
+
+**White Point** and **Black Point** are on the Roll tab's **Metering** card ([§10.6](#106-metering-negative--positive)).
 
 <!-- panel:paper -->
 ### 5.3 Paper Response: the paper
@@ -328,16 +333,21 @@ Draw a shape, then make only that area lighter (dodge) or darker (burn). A slide
 
 ---
 
-## 6. Adjust tab: detail
+## 6. Look tab
 
 <!-- panel:lab -->
-### 6.1 Detail
+### 6.1 Lab: color and detail
 
-Sharpness and color noise.
+The adjustments a lab scanner makes after the print.
 
-*   **Sharpening**: sharpens detail without colored edges. Its fold holds **Method** (Unsharp Mask makes edges crisper; Deconvolution undoes the scanner's blur), **Radius** (the size of the detail, in exported pixels) and **Masking** (sharpen only edges, so sky and skin stay smooth).
-*   **Auto Masking** (the wand beside Method): sets Masking from the grain of each frame. Masking shows the value in use, and a drag moves it up or down from there.
-*   **Chroma Denoise**: removes colored grain and color noise. Detail stays. It starts at 2.5.
+*   **Chroma**: color strength. 1 is unchanged, 0 is black and white.
+*   **Skin Protection**: keeps skin tones from getting too strong in color.
+*   **Chroma Denoise**: removes colored speckles. Film grain stays. It is on at 2.5 for color film.
+*   **Sharpening**: sharpens detail without colored edges. Its fold holds **Method** (Unsharp Mask makes edges crisper; Deconvolution undoes the scanner's blur), **Radius** (the size of the detail, in exported pixels; judge it in **Export Size** or with the **Grain Focuser**) and **Masking** (sharpen only edges, so sky and skin stay smooth).
+*   **Auto Masking** (the wand beside Method, also on the tab header): sets Masking from the grain of each frame. Masking shows the value in use, and a drag moves it up or down from there. An export measures the grain again at its own size.
+*   **CLAHE**: local contrast, to bring out detail. Strong values can look unnatural.
+*   **Glow** (Effects fold): a soft glow around bright areas, like the soft focus of a minilab scanner.
+*   **Halation** (Effects fold): a red glow around bright areas, as some films give.
 
 <!-- panel:altproc -->
 ### 6.2 Alternative Processes
@@ -392,7 +402,7 @@ On a lith print only Selenium and Gold work. On a cyanotype no toner works.
 
 ---
 
-## 7. Retouch tab and export
+## 7. Finish tab
 
 <!-- panel:retouch -->
 ### 7.1 Retouch: dust, hairs, scratches
@@ -410,13 +420,13 @@ Removes dust, hairs and scratches. Each repair is rebuilt from the clean film ar
 *   **Undo Last** and **Clear All** remove manual repairs; right-click one on the picture to delete it.
 
 <!-- panel:finish -->
-### 7.2 Border
+### 7.2 Finishing: vignette, carrier, border
 
-A mat around the print, in the Export window. The other controls show once Width is not 0.
+How the print is presented. The other sliders of each effect show once its first slider is not 0.
 
-*   **Width**: puts a mat around the print.
-*   **Bottom Weight**: makes the bottom wider, as on a framing mat.
-*   **Color**: **Paper White** matches the paper, **Custom** uses a color you pick.
+*   **Vignette**: **Burn** darkens (positive) or lightens (negative) the edges. **Size** sets how far it reaches. **Roundness** goes from round (0) to the shape of the print (1).
+*   **Filed Carrier**: **Width** draws a rough black frame around the picture, as a darkroom negative carrier that was filed wider does. **Roughness**, **Flare** (a gray glow outside the frame) and **Corners** shape it.
+*   **Border**: **Width** puts a mat around the print. **Bottom Weight** makes the bottom wider, as on a framing mat. **Color**: **Paper White** matches the paper, **Custom** uses a color you pick.
 
 <!-- panel:leak -->
 ### 7.3 Light Leak

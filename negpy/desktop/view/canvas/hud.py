@@ -55,12 +55,12 @@ def _export_line(export: Any) -> str:
 
 
 def frame_info(level: int, config: Any, filename: str, res: str, recipe: List[str], position: str = "", proof: str = "") -> Tuple[str, str]:
-    """Left and right strip text for an info level. Basic gives the file name and its place in the
-    roll; Full adds the size, film and camera on the left and the print recipe on the right."""
+    """Left and right strip text for an info level: the frame on the left, its print recipe on the right.
+    The caller passes the brief recipe at Basic and the whole one at Full."""
     if level == INFO_OFF or not filename:
         return "", ""
     if level == INFO_BASIC:
-        return filename, position
+        return " · ".join(s for s in (filename, res) if s), " · ".join(recipe)
     meta = config.metadata
     left = " · ".join(s for s in (position, filename, res, _film_line(meta), _camera_line(meta)) if s)
     right = " · ".join(s for s in (*recipe, _export_line(config.export), tr("Proof: {value}", value=proof) if proof else "") if s)
@@ -69,7 +69,7 @@ def frame_info(level: int, config: Any, filename: str, res: str, recipe: List[st
 
 class CanvasHud(QWidget):
     """
-    Strip above the canvas, on the canvas card: frame info at the sides, the latest message or job
+    Opaque strip docked above the canvas: frame info at the sides, the latest message or job
     in the middle, and job progress as a bar along its bottom edge. It hides when it has
     nothing to show, so Frame Info Off gives the canvas its full height at rest.
     """
@@ -83,15 +83,14 @@ class CanvasHud(QWidget):
         self.setMinimumHeight(TOP_ROW_HEIGHT)
 
         layout = QHBoxLayout(self)
-        # The mockup's corner text: 19 px in from the canvas card's edges, 15 px down, with the card's own inset.
-        layout.setContentsMargins(THEME.space_xl - 1, THEME.space_md + 1, THEME.space_xl - 1, THEME.space_sm + _BAR_HEIGHT)
+        layout.setContentsMargins(THEME.space_xl, THEME.space_sm, THEME.space_xl, THEME.space_sm + _BAR_HEIGHT)
         layout.setSpacing(THEME.space_xl)
 
-        side_qss = f"color: {THEME.text_hint}; font-size: {THEME.font_size_small}px; background: transparent;"
+        side_qss = f"color: {THEME.text_secondary}; font-size: {THEME.font_size_small}px; background: transparent;"
         self.lbl_left = ElidedLabel()
         self.lbl_right = ElidedLabel()
-        self.lbl_right.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop)
-        self.lbl_left.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        self.lbl_right.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        self.lbl_left.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         for lbl in (self.lbl_left, self.lbl_right):
             lbl.setStyleSheet(side_qss)
 
@@ -234,6 +233,8 @@ class CanvasHud(QWidget):
 
     def paintEvent(self, a0) -> None:
         p = QPainter(self)
+        p.fillRect(self.rect(), QColor(THEME.bg_panel))
+        p.fillRect(0, self.height() - 1, self.width(), 1, QColor(THEME.border_primary))
         if not self._total:
             return
         top = self.height() - _BAR_HEIGHT

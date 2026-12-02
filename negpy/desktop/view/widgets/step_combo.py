@@ -3,10 +3,9 @@ from typing import Any, Optional
 
 import qtawesome as qta
 from PyQt6.QtCore import QPoint, QPointF, QRectF, QSize, Qt
-from PyQt6.QtGui import QColor, QFont, QFontMetrics, QIcon, QPainter, QPainterPath, QPen
+from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen
 from PyQt6.QtWidgets import QComboBox, QStyle, QStyledItemDelegate, QStyleOptionViewItem
 
-from negpy.desktop.view.styles.line_icons import line_icon
 from negpy.desktop.view.styles.templates import HEADER_BUTTON_SIZE, default_button_height, wrap_tooltip
 from negpy.desktop.view.styles.theme import THEME
 
@@ -14,9 +13,6 @@ _HEADER_ROLE = Qt.ItemDataRole.UserRole + 1
 _ICON = 14
 _CHEVRON = 11
 _CHECK = 14
-# A pill StepCombo's height and side inset, as a card header's small controls.
-_PILL_HEIGHT = HEADER_BUTTON_SIZE + 2
-_PILL_SIDE = THEME.space_lg + 2
 
 
 def _is_separator(index) -> bool:
@@ -76,19 +72,16 @@ class _ChoiceDelegate(QStyledItemDelegate):
 
 
 class StepCombo(QComboBox):
-    """A dropdown drawn as a sunken well: the choice and a down chevron. The face opens the list;
-    the arrow keys step past headers, separators and grayed rows. The QComboBox API is unchanged.
-    A subclass with _STEP_ARROWS draws ‹ | choice | › instead, its arrows stepping to the neighbor choice."""
+    """A dropdown drawn as one outlined button split into ‹ | choice | ›. The arrows step to the
+    neighbor choice, past headers, separators and grayed rows, and wrap past the ends; the face
+    opens the list. The QComboBox API is unchanged."""
 
-    _STEP_ARROWS = False
     _ARROW_W = HEADER_BUTTON_SIZE
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self._hover: str | None = None
-        self._caption: str | None = None
         self.setMouseTracking(True)
-        # A row dropdown is as tall as the buttons beside it; only a header pill is smaller.
         self.setFixedHeight(default_button_height())
         # Tab focus only: a click must not leave the focus border on the control.
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
@@ -102,28 +95,6 @@ class StepCombo(QComboBox):
         combo.set_choices(labels, data)
         combo.setToolTip(wrap_tooltip(tooltip))
         return combo
-
-    @classmethod
-    def pill(cls, caption: str, labels: Sequence[str], tooltip: str, data: Optional[Sequence[Any]] = None) -> "StepCombo":
-        """A compact StepCombo for a card's header row: the caption, the choice and a down chevron on
-        one sunken well, with no step arrows. The whole face opens the list."""
-        combo = cls.of(labels, tooltip, data)
-        combo._caption = caption
-        combo.setFixedHeight(_PILL_HEIGHT)
-        combo.setFixedWidth(combo._pill_width())
-        return combo
-
-    def _pill_width(self) -> int:
-        caption = QFontMetrics(self._pill_font(False)).horizontalAdvance(self._caption or "")
-        choice = QFontMetrics(self._pill_font(True))
-        widest = max((choice.horizontalAdvance(self.itemText(i)) for i in range(self.count())), default=0)
-        return 2 * _PILL_SIDE + caption + widest + _CHEVRON + 2 * THEME.space_md
-
-    def _pill_font(self, choice: bool) -> QFont:
-        font = QFont(self.font())
-        font.setPixelSize(THEME.font_size_small)
-        font.setWeight(QFont.Weight.Medium if choice else QFont.Weight.Normal)
-        return font
 
     def set_choices(self, labels: Sequence[str], data: Optional[Sequence[Any]] = None) -> None:
         """Replace the choices without emitting; the first becomes current."""
@@ -169,26 +140,16 @@ class StepCombo(QComboBox):
 
     def _cells(self) -> dict[str, QRectF]:
         w, h, a = float(self.width()), float(self.height()), float(self._ARROW_W)
-        if self._caption is not None or not self._STEP_ARROWS:
-            return {"prev": QRectF(), "face": QRectF(0, 0, w, h), "next": QRectF()}
         return {"prev": QRectF(0, 0, a, h), "face": QRectF(a, 0, w - 2 * a, h), "next": QRectF(w - a, 0, a, h)}
 
     def _zone_at(self, pos: QPointF) -> str | None:
         return next((zone for zone, r in self._cells().items() if r.contains(pos)), None)
 
     def sizeHint(self) -> QSize:  # noqa: N802
-        if self._caption is not None:
-            return QSize(self._pill_width(), _PILL_HEIGHT)
-        if self._STEP_ARROWS:
-            return QSize(super().sizeHint().width() + 2 * self._ARROW_W, default_button_height())
-        return QSize(super().sizeHint().width() + _CHEVRON + _PILL_SIDE, default_button_height())
+        return QSize(super().sizeHint().width() + 2 * self._ARROW_W, default_button_height())
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802
-        if self._caption is not None:
-            return self.sizeHint()
-        if self._STEP_ARROWS:
-            return QSize(super().minimumSizeHint().width() + 2 * self._ARROW_W, default_button_height())
-        return QSize(super().minimumSizeHint().width() + _CHEVRON + _PILL_SIDE, default_button_height())
+        return QSize(super().minimumSizeHint().width() + 2 * self._ARROW_W, default_button_height())
 
     def mouseMoveEvent(self, e) -> None:  # noqa: N802
         self._hover = self._zone_at(e.position())
@@ -215,6 +176,10 @@ class StepCombo(QComboBox):
             self.activated.emit(target)
             self.textActivated.emit(self.itemText(target))
 
+    def _draw_arrow(self, p: QPainter, rect: QRectF, name: str, usable: bool) -> None:
+        pix = qta.icon(name, color=THEME.text_secondary if usable else THEME.text_muted).pixmap(_CHEVRON, _CHEVRON)
+        p.drawPixmap(QPoint(int(rect.center().x() - _CHEVRON / 2), int(rect.center().y() - _CHEVRON / 2)), pix)
+
     def _draw_face(self, p: QPainter, rect: QRectF, live: bool) -> None:
         i = self.currentIndex()
         x, right = rect.left() + THEME.space_lg, rect.right() - THEME.space_md
@@ -223,7 +188,8 @@ class StepCombo(QComboBox):
             mode = icon.Mode.Normal if live else icon.Mode.Disabled
             p.drawPixmap(int(x), int(rect.center().y() - _ICON / 2), icon.pixmap(_ICON, _ICON, mode))
             x += _ICON + THEME.space_md
-        font = self._pill_font(True)
+        font = QFont(self.font())
+        font.setPixelSize(THEME.font_size_base)
         p.setFont(font)
         text, color = (self.currentText(), THEME.text_primary) if i >= 0 else (self.placeholderText(), THEME.text_hint)
         p.setPen(QColor(color if live else THEME.text_muted))
@@ -234,19 +200,6 @@ class StepCombo(QComboBox):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         live = self.isEnabled()
-        if self._caption is not None:
-            self._paint_pill(p, live)
-            return
-        if self._STEP_ARROWS:
-            self._paint_stepper(p, live)
-            return
-        self._paint_well(p, live)
-        rect = QRectF(self.rect())
-        chevron_x = rect.right() - _PILL_SIDE - _CHEVRON
-        self._draw_face(p, QRectF(rect.left() + 2, 0, chevron_x - rect.left(), rect.height()), live)
-        self._draw_chevron(p, chevron_x, live)
-
-    def _paint_stepper(self, p: QPainter, live: bool) -> None:
         hover = self._hover if live else None
         cells = self._cells()
         outline = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
@@ -276,36 +229,3 @@ class StepCombo(QComboBox):
         self._draw_face(p, cells["face"], live)
         self._draw_arrow(p, cells["prev"], "fa5s.chevron-left", live and self._step_target(-1) >= 0)
         self._draw_arrow(p, cells["next"], "fa5s.chevron-right", live and self._step_target(1) >= 0)
-
-    def _draw_arrow(self, p: QPainter, rect: QRectF, name: str, usable: bool) -> None:
-        pix = qta.icon(name, color=THEME.text_secondary if usable else THEME.text_muted).pixmap(_CHEVRON, _CHEVRON)
-        p.drawPixmap(QPoint(int(rect.center().x() - _CHEVRON / 2), int(rect.center().y() - _CHEVRON / 2)), pix)
-
-    def _paint_well(self, p: QPainter, live: bool) -> None:
-        rect = QRectF(self.rect())
-        fill = QColor(THEME.surface_button_open if live and self._hover else THEME.surface_button)
-        p.setPen(QPen(QColor(THEME.border_focus), 1) if self.hasFocus() else Qt.PenStyle.NoPen)
-        p.setBrush(fill)
-        p.drawRoundedRect(rect.adjusted(0.5, 0.5, -0.5, -0.5), THEME.radius_sm + 1, THEME.radius_sm + 1)
-
-    def _draw_chevron(self, p: QPainter, x: float, live: bool) -> None:
-        pix = line_icon("chevron_down", color=THEME.text_hint).pixmap(
-            _CHEVRON, _CHEVRON, QIcon.Mode.Normal if live else QIcon.Mode.Disabled
-        )
-        p.drawPixmap(QPoint(int(x), int(self.height() / 2 - _CHEVRON / 2)), pix)
-
-    def _paint_pill(self, p: QPainter, live: bool) -> None:
-        self._paint_well(p, live)
-        rect = QRectF(self.rect())
-        x = rect.left() + _PILL_SIDE
-        caption_font = self._pill_font(False)
-        p.setFont(caption_font)
-        p.setPen(QColor(THEME.text_hint if live else THEME.text_muted))
-        caption_w = QFontMetrics(caption_font).horizontalAdvance(self._caption or "")
-        p.drawText(QRectF(x, rect.top(), caption_w, rect.height()), Qt.AlignmentFlag.AlignVCenter, self._caption or "")
-        x += caption_w + THEME.space_md
-        chevron_x = rect.right() - _PILL_SIDE - _CHEVRON
-        p.setFont(self._pill_font(True))
-        p.setPen(QColor(THEME.text_primary if live else THEME.text_muted))
-        p.drawText(QRectF(x, rect.top(), chevron_x - x, rect.height()), Qt.AlignmentFlag.AlignVCenter, self.currentText())
-        self._draw_chevron(p, chevron_x, live)

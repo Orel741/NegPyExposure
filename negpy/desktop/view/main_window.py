@@ -4,11 +4,10 @@ from typing import Optional
 
 import numpy as np
 from PIL import Image
-from PyQt6.QtCore import QByteArray, QMarginsF, QPoint, QRectF, Qt, QEvent, QTimer, pyqtSignal
-from PyQt6.QtGui import QIcon, QPainter, QPixmap
+from PyQt6.QtCore import QByteArray, Qt, QEvent, QTimer, pyqtSignal
+from PyQt6.QtGui import QPixmap
 from PyQt6.QtWidgets import (
     QApplication,
-    QHBoxLayout,
     QLabel,
     QMainWindow,
     QMenu,
@@ -35,21 +34,19 @@ from negpy.desktop.view.shortcut_registry import tooltip_with_shortcut
 from negpy.desktop.view.sidebar.custom_routing_dialog import CustomRoutingDialog
 from negpy.desktop.view.sidebar.pick_better_window import PickBetterWindow
 from negpy.desktop.view.sidebar.right_panel import RightPanel
-from negpy.desktop.view.sidebar.files import FileBrowser
+from negpy.desktop.view.sidebar.files import FileBrowser, table_color
 from negpy.desktop.view.update_notice import UpdateNotice
-from negpy.desktop.view.styles.backdrop import backdrop_image, paint_backdrop
-from negpy.desktop.view.styles.templates import BOTTOM_BAR_HEIGHT, glass_card, hint_label, labeled_action
+from negpy.desktop.view.styles.templates import hint_label, labeled_action
 from negpy.desktop.view.styles.theme import THEME
 from negpy.desktop.view.widgets.collapsible import fit_pane
-from negpy.desktop.view.widgets.command_palette import CommandPalette
-from negpy.desktop.view.widgets.loading_overlay import LoadingOverlay, open_area
+from negpy.desktop.view.widgets.command_palette import CommandPalette, FindField
+from negpy.desktop.view.widgets.loading_overlay import LoadingOverlay
 from negpy.desktop.view.widgets.pinnable_dock import PinnableDockWidget
 from negpy.domain.models import AspectRatio
 from negpy.infrastructure.gpu.resources import GPUTexture
 from negpy.kernel.image.logic import float_to_uint8
 from negpy.kernel.system.config import APP_CONFIG
 from negpy.kernel.system.logging import get_logger
-from negpy.services.assets import rolls
 from negpy.services.export.print import PrintService
 
 logger = get_logger(__name__)
@@ -78,13 +75,6 @@ def _clamp_geometry(
     return x, y, w, h
 
 
-def _no_title_bar() -> QWidget:
-    """The docked panel's title bar: none, so the panel's first card lines up with the canvas card."""
-    bar = QWidget()
-    bar.setFixedHeight(0)
-    return bar
-
-
 def _read_screen_icc(screen: object) -> Optional[bytes]:
     """Monitor ICC profile bytes for a QScreen, or None (treat the display as sRGB).
 
@@ -107,6 +97,7 @@ class _EmptyStateOverlay(QWidget):
 
     add_files_requested = pyqtSignal()
     import_roll_requested = pyqtSignal()
+    scan_requested = pyqtSignal()
     tour_requested = pyqtSignal()
 
     def __init__(self, parent: QWidget) -> None:
@@ -118,7 +109,7 @@ class _EmptyStateOverlay(QWidget):
         layout.setSpacing(THEME.space_xl)
 
         self.load_btn = labeled_action(
-            "fa5s.folder-open", tr("Load Scans…"), tr("Import a folder as a roll, or add single files"), primary=True
+            "fa5s.folder-open", tr("Load Scans…"), tr("Import a folder as a roll, add single files, or scan film"), primary=True
         )
         self.load_btn.clicked.connect(self._show_load_menu)
         layout.addWidget(self.load_btn, alignment=Qt.AlignmentFlag.AlignHCenter)
@@ -134,6 +125,7 @@ class _EmptyStateOverlay(QWidget):
         menu = QMenu(self)
         menu.addAction(tr("Import Folder as a Roll…")).triggered.connect(self.import_roll_requested)
         menu.addAction(tr("Add Files…")).triggered.connect(self.add_files_requested)
+        menu.addAction(tr("Scan…")).triggered.connect(self.scan_requested)
         menu.exec(self.load_btn.mapToGlobal(self.load_btn.rect().bottomLeft()))
 
     def showEvent(self, event) -> None:
@@ -143,17 +135,17 @@ class _EmptyStateOverlay(QWidget):
 
     def eventFilter(self, obj, event) -> bool:
         if obj is self.parent() and event.type() == QEvent.Type.Resize:
-            self.setGeometry(open_area(self.parent()))
+            self.setGeometry(self.parent().rect())
         return False
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         if self.parent():
-            self.setGeometry(open_area(self.parent()))
+            self.setGeometry(self.parent().rect())
 
 
 # (canvas, Film Strip) heights until the splitter is first dragged; Qt scales them to the window.
-_STRIP_DEFAULT_SPLIT = (800, BOTTOM_BAR_HEIGHT)
+_STRIP_DEFAULT_SPLIT = (700, 300)
 _CANVAS_MIN_HEIGHT = 120
 _LOADING_MESSAGE = tr("Processing…")
 # The Film Strip section's key, so a strip folded before keeps its fold.
@@ -284,7 +276,7 @@ class MainWindow(QMainWindow):
 
     def _init_ui(self) -> None:
         """Setup widgets and layout."""
-        self.setContentsMargins(THEME.space_2xl, THEME.space_2xl, THEME.space_2xl, THEME.space_2xl)
+        self.setContentsMargins(THEME.space_lg, THEME.space_lg, THEME.space_lg, THEME.space_lg)
 
         self.central_widget = QWidget()
         self.central_layout = QVBoxLayout(self.central_widget)
@@ -302,6 +294,7 @@ class MainWindow(QMainWindow):
         # The browser and the right panel are built further down; resolve them lazily.
         self.empty_state.add_files_requested.connect(lambda: self.file_browser.prompt_add_files())
         self.empty_state.import_roll_requested.connect(lambda: self.right_panel.library_tree.prompt_import_folder())
+        self.empty_state.scan_requested.connect(self._show_scan_tab)
         self.empty_state.raise_()
 
         self.loading_overlay = LoadingOverlay(self.canvas)
@@ -320,15 +313,8 @@ class MainWindow(QMainWindow):
                 ),
             )
 
-        # The canvas lies under the whole window, so a zoomed photo runs on under the panels;
-        # the slot marks the part that no panel covers, where the frame fits.
-        self.canvas_slot = QWidget()
-        self.canvas_slot.installEventFilter(self)
-        self.canvas.setParent(self)
-        self.canvas.lower()
         self.central_stack = QStackedWidget()
-        self.central_stack.addWidget(self.canvas_slot)
-        self.central_stack.currentChanged.connect(lambda _index: self._sync_canvas_viewport())
+        self.central_stack.addWidget(self.canvas)
         self.reference_pane = ReferencePane(self.canvas.background_color)
         self.reference_pane.closed.connect(self.close_reference)
         self.reference_pane.hide()
@@ -343,56 +329,41 @@ class MainWindow(QMainWindow):
         self.central_splitter.addWidget(self.reference_pane)
         self.central_splitter.addWidget(self.central_column)
         self.central_splitter.setCollapsible(1, False)
-        # The canvas card holds the photo and the toolbar; the Film Strip card under it ends level
-        # with the side columns' bottom bars. The splitter sets the strip's height, the toolbar's chevron collapses it.
+        # The Film Strip under the canvas, the toolbar at the window's bottom: the splitter sets the
+        # strip's height, the toolbar's chevron collapses it.
         self.file_browser = FileBrowser(self.controller)
         self.toolbar.set_roll_row(self.file_browser.roll_row)
-        self.canvas_card = glass_card(self.central_splitter, self.toolbar, stretch=0, margins=0, spacing=0)
-        self.canvas_card.setProperty("canvas", True)
-        self.strip_pane = glass_card(self.file_browser, stretch=0, margins=THEME.space_md, spacing=0)
+        self.strip_pane = QWidget()
+        pane_layout = QVBoxLayout(self.strip_pane)
+        pane_layout.setContentsMargins(0, 0, 0, 0)
+        pane_layout.setSpacing(0)
+        pane_layout.addWidget(self.file_browser, 1)
+        pane_layout.addWidget(self.toolbar)
         self.strip_splitter = QSplitter(Qt.Orientation.Vertical)
         self.strip_splitter.setObjectName("strip_splitter")
-        self._strip_handle_width = THEME.space_2xl
+        self._strip_handle_width = self.strip_splitter.handleWidth()
         self._sync_strip_handle()
-        self.strip_splitter.addWidget(self.canvas_card)
+        self.strip_splitter.addWidget(self.central_splitter)
         self.strip_splitter.addWidget(self.strip_pane)
         self.strip_splitter.setCollapsible(0, False)
         self.strip_splitter.setCollapsible(1, False)
         self.strip_splitter.setStretchFactor(0, 1)
         self.strip_splitter.setStretchFactor(1, 0)
+        self.central_layout.addWidget(self.strip_splitter, stretch=1)
         self._strip_open_before_light_table = True
 
         self.setCentralWidget(self.central_widget)
-        from negpy.desktop.view.keyboard_shortcuts import _context_undo
-        from negpy.desktop.view.title_row import TitleRow
-
-        self.title_row = TitleRow(self.show_command_palette, lambda: _context_undo(self.controller), lambda: self.controller.session.redo())
-        self.setMenuWidget(self.title_row)
 
         self.drawer = PinnableDockWidget(
             tr("Controls"),
             self,
             pin_tooltip=tooltip_with_shortcut(tr("Dock controls panel to right"), "toggle_right_panel"),
             on_pin=self.dock_controls_panel,
-            docked_title=_no_title_bar(),
+            docked_title=FindField(self.show_command_palette),
         )
         self.drawer.setAllowedAreas(Qt.DockWidgetArea.LeftDockWidgetArea | Qt.DockWidgetArea.RightDockWidgetArea)
 
         self.right_panel = RightPanel(self.controller, library_tree=self.file_browser.library_tree)
-        from negpy.desktop.view.sidebar.left_panel import LeftPanel
-
-        self.left_panel = LeftPanel(
-            repo=self.controller.session.repo,
-            library_tree=self.file_browser.library_tree,
-            open_export=self.right_panel.open_export_dialog,
-            file_browser=self.file_browser,
-        )
-        body = QHBoxLayout()
-        body.setContentsMargins(0, 0, 0, 0)
-        body.setSpacing(THEME.space_2xl)
-        body.addWidget(self.left_panel)
-        body.addWidget(self.strip_splitter, 1)
-        self.central_layout.addLayout(body, 1)
         # Back-compat alias: tutorial, keyboard shortcuts, and _sync_tool_buttons reach feature sidebars here.
         self.controls_panel = self.right_panel.controls_panel
         geo = self.controls_panel.geometry_sidebar
@@ -422,7 +393,7 @@ class MainWindow(QMainWindow):
             self.restoreState(QByteArray.fromBase64(saved_docks.encode("ascii")))
         # The visibility keys are what the toggles write, so they win over the dock snapshot.
         self.drawer.setVisible(repo.get_global_setting("panel_right_visible", True))
-        saved_strip = repo.get_global_setting("film_strip_card_sizes")
+        saved_strip = repo.get_global_setting("film_strip_splitter_sizes")
         if isinstance(saved_strip, list) and len(saved_strip) == 2:
             self.strip_splitter.setSizes([int(s) for s in saved_strip])
         else:
@@ -443,8 +414,6 @@ class MainWindow(QMainWindow):
 
     def _update_title(self) -> None:
         state = self.controller.session.state
-        roll = rolls.roll_for_id(self.controller.session.repo, state.active_roll_id) if state.active_roll_id else None
-        self.title_row.set_roll((roll or {}).get("name", ""))
         if state.current_file_path:
             filename = os.path.basename(state.current_file_path)
             prefix = "● " if state.is_dirty else ""
@@ -454,11 +423,18 @@ class MainWindow(QMainWindow):
         else:
             self.setWindowTitle(tr("NegPy"))
 
+    def _show_scan_tab(self) -> None:
+        if not self.drawer.isVisible():
+            self.toggle_controls_dock()
+        self.right_panel.show_tab_by_key("scan")
+
     def show_library(self, ask_if_unset: bool = True) -> None:
-        """Show the Library, offering an import when there is no roll yet."""
+        """Open the Library tab, offering an import when there is no roll yet."""
         if ask_if_unset and not self.controller.has_rolls():
             self.right_panel.library_tree.prompt_import_folder()
-        self.left_panel.setVisible(True)
+        if not self.drawer.isVisible():
+            self.toggle_controls_dock()
+        self.right_panel.show_tab_by_key("library")
 
     def show_tutorial(self) -> None:
         from negpy.desktop.view.widgets.tutorial_steps import build
@@ -513,18 +489,18 @@ class MainWindow(QMainWindow):
         expanding gives back the height it had open."""
         # Collapsed, the canvas sits on the toolbar with no handle between.
         self.strip_splitter.setHandleWidth(self._strip_handle_width if expanded else 0)
-        fit_pane(self.strip_splitter, 1, expanded, self._strip_open_height, 0, _CANVAS_MIN_HEIGHT)
+        fit_pane(self.strip_splitter, 1, expanded, self._strip_open_height, self.toolbar.sizeHint().height(), _CANVAS_MIN_HEIGHT)
 
     def _sync_strip_handle(self) -> None:
-        """The handle is the gap between the canvas card and the strip card, with no grip."""
-        self.strip_splitter.setHandleWidth(THEME.space_2xl)
-        self.strip_splitter.setStyleSheet("QSplitter#strip_splitter::handle { background: transparent; }")
+        """The handle above the strip takes the table's color and no grip, so it reads as the strip's top edge."""
+        color = table_color(self.state.canvas_bg_index)
+        self.strip_splitter.setStyleSheet(f"QSplitter#strip_splitter::handle {{ background: {color}; }}")
 
     def _on_strip_splitter_moved(self, *_args) -> None:
         if not self.film_strip_expanded():
             return
         self._strip_open_height = self.strip_splitter.sizes()[1]
-        self.controller.session.repo.save_global_setting("film_strip_card_sizes", self.strip_splitter.sizes())
+        self.controller.session.repo.save_global_setting("film_strip_splitter_sizes", self.strip_splitter.sizes())
 
     def film_strip_expanded(self) -> bool:
         return not self.file_browser.isHidden()
@@ -700,9 +676,6 @@ class MainWindow(QMainWindow):
         self.toolbar.btn_toggle_strip.clicked.connect(self.toggle_film_strip)
         self.toolbar.btn_toggle_right.clicked.connect(self.toggle_controls_dock)
         self.controller.image_updated.connect(self._on_image_updated)
-        self.controller.image_updated.connect(self._refresh_bleed)
-        self.controller.session.asset_model.dataChanged.connect(self._refresh_bleed)
-        self.controller.session.state_changed.connect(self._refresh_bleed)
         self.controller.preview_loaded.connect(self._refresh_image_info)
         self.controller.loading_started.connect(self._on_loading_started)
         self.controller.gpu_textures_released.connect(self.canvas.release_gpu_texture)
@@ -1025,59 +998,12 @@ class MainWindow(QMainWindow):
             box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
             box.open()
 
-    def _refresh_bleed(self) -> None:
-        """Rebuild the backdrop from the open frame's thumbnail: the window paints it behind the panels, the canvas around the photo."""
-        from negpy.services.assets.thumbnails import asset_thumbnail_key
-
-        files, idx = self.state.uploaded_files, self.state.selected_file_idx
-        thumb = self.state.thumbnails.get(asset_thumbnail_key(files[idx])) if 0 <= idx < len(files) else None
-        if isinstance(thumb, QIcon):
-            thumb = thumb.pixmap(96, 96)
-        image = thumb.toImage() if isinstance(thumb, QPixmap) and not thumb.isNull() else None
-        key = None if image is None else image.cacheKey()
-        if key == getattr(self, "_bleed_key", None):
-            return
-        self._bleed_key = key
-        self._bleed = None if image is None else backdrop_image(image)
-        self.canvas.set_backdrop(self._bleed)
-        self.update()
-
-    def paintEvent(self, event) -> None:
-        painter = QPainter(self)
-        paint_backdrop(painter, getattr(self, "_bleed", None), QRectF(self.rect()))
-        painter.end()
-
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
-        if hasattr(self, "canvas_slot"):
-            self._sync_canvas_viewport()
-
-    def eventFilter(self, obj, event) -> bool:
-        if obj is getattr(self, "canvas_slot", None) and event.type() in (QEvent.Type.Resize, QEvent.Type.Move, QEvent.Type.Show):
-            QTimer.singleShot(0, self._sync_canvas_viewport)
-        return super().eventFilter(obj, event)
-
-    def _sync_canvas_viewport(self) -> None:
-        """Spread the canvas over the window and fit the frame in the slot that the panels leave open."""
-        slot = self.canvas_slot
-        shown = self.central_stack.currentWidget() is slot and slot.isVisible()
-        self.canvas.setVisible(shown)
-        if not shown:
-            return
-        self.canvas.setGeometry(self.rect())
-        self.canvas.lower()
-        top_left = slot.mapTo(self, QPoint(0, 0))
-        self.canvas.set_view_insets(
-            QMarginsF(
-                top_left.x(),
-                top_left.y(),
-                self.width() - top_left.x() - slot.width(),
-                self.height() - top_left.y() - slot.height(),
-            )
-        )
-        area = open_area(self.canvas)
-        self.empty_state.setGeometry(area)
-        self.loading_overlay.setGeometry(area)
+        if hasattr(self, "empty_state"):
+            self.empty_state.setGeometry(self.canvas.rect())
+        if hasattr(self, "loading_overlay"):
+            self.loading_overlay.setGeometry(self.canvas.rect())
 
     def _on_zone_armed(self, zone) -> None:
         """Name the armed zone on the canvas: the strip highlight is in the sidebar,

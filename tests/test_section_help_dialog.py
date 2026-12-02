@@ -17,8 +17,6 @@ from negpy.desktop.view.widgets.section_help_dialog import SectionHelpDialog, _g
 # tests/test_section_guides.py checks the reverse direction against the live call sites.
 GUIDED_KEYS = (
     "analysis",
-    "film_base",
-    "histogram",
     "presets",
     "work_prints",
     "edit_history",

@@ -4,8 +4,6 @@ import math
 import os
 
 import numpy as np
-from PyQt6.QtCore import QRectF, Qt
-from PyQt6.QtGui import QColor, QPainter
 from PyQt6.QtWidgets import (
     QHBoxLayout,
     QVBoxLayout,
@@ -105,56 +103,6 @@ def _picked_densities(picked: tuple | None, roll: bool = False) -> str:
         return tr("Auto")
     values = channel_markup([f"{name} {-v:.2f}" for name, v in zip("RGB", picked)])
     return tr("Roll: {values}", values=values) if roll else tr("Picked: {values}", values=values)
-
-
-class FilmBaseSwatch(QWidget):
-    """An orange ring around a disc of the film base's own color: the picked Dmin, or else the base
-    the last render read from the scan."""
-
-    SIZE = 44
-    # The orange ring's width and the dark gap between it and the disc.
-    RING = 4
-    GAP = 3
-
-    def __init__(self, parent=None) -> None:
-        super().__init__(parent)
-        self.setFixedSize(self.SIZE, self.SIZE)
-        self._color: QColor | None = None
-        self._read: QColor | None = None
-
-    @staticmethod
-    def _base_color(log_t) -> QColor | None:
-        values = list(log_t) if isinstance(log_t, (tuple, list)) else []
-        if len(values) != 3:
-            return None
-        transmittance = [10.0 ** min(0.0, float(v)) for v in values]
-        top = max(transmittance)
-        return QColor(*(round(255 * (t / top) ** (1 / 2.2)) for t in transmittance))
-
-    def set_picked(self, picked: tuple | None) -> None:
-        self._color = self._base_color(picked)
-        self.update()
-
-    def set_read(self, density) -> None:
-        """The base the render read, as per-channel density; None keeps the disc dark."""
-        self._read = None if density is None else self._base_color(tuple(-float(d) for d in density))
-        self.update()
-
-    def paintEvent(self, event) -> None:
-        p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor(THEME.bg_primary))
-        outer = QRectF(self.rect())
-        p.drawEllipse(outer)
-        p.setBrush(QColor(THEME.bg_input))
-        p.drawEllipse(outer.adjusted(self.RING, self.RING, -self.RING, -self.RING))
-        color = self._color or self._read
-        if color is not None:
-            inset = self.RING + self.GAP
-            p.setBrush(color)
-            p.drawEllipse(outer.adjusted(inset, inset, -inset, -inset))
-        p.end()
 
 
 class ProcessSidebar(BaseSidebar):
@@ -270,8 +218,8 @@ class ProcessSidebar(BaseSidebar):
         analysis_col.addWidget(self.clip_fold)
 
         self.dmin_btn = clearable_tool_toggle(
-            "fa5s.eye-dropper",
-            tr("Sample Film Border"),
+            "mdi6.circle-outline",
+            tr("Dmin: Thinnest Spot"),
             tr("Dmin: click the film base to set the black point, then choose the whole roll or this frame only."),
             tr("Clear Dmin: forget this frame's Dmin, else the roll's, and measure the black point again."),
         )
@@ -282,7 +230,6 @@ class ProcessSidebar(BaseSidebar):
             tr("Clear Dmax: measure the white point automatically again."),
         )
         self.dmin_hint = hint_label("")
-        self.dmin_swatch = FilmBaseSwatch()
         self.dmax_hint = hint_label("")
         pick_row, self.pick_fold = group_fold(
             "metering_picks", tr("Pick by Hand"), self.dmin_btn, self.dmin_hint, self.dmax_btn, self.dmax_hint
@@ -602,7 +549,6 @@ class ProcessSidebar(BaseSidebar):
                 hint.setText(_picked_densities(picked))
             if roll_dmin is not None:
                 self.dmin_hint.setText(_picked_densities(roll_dmin, roll=True))
-            self.dmin_swatch.set_picked(conf.manual_dmin or roll_dmin)
             if rides:
                 self.dmax_hint.setText(tr("Off while this frame prints on the roll average: turn off Luma and Color to pick by hand."))
 

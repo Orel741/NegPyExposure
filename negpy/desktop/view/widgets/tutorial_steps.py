@@ -15,11 +15,13 @@ if TYPE_CHECKING:
     from negpy.desktop.view.main_window import MainWindow
 
 BASICS = tr("Basics")
+ROLL = tr("The Roll")
 FRAMING = tr("Framing")
 PRINTING = tr("Printing")
 LOOK = tr("Look & Finish")
 SEEING = tr("Seeing the Print")
 OUTPUT = tr("Output & Records")
+SCANNING = tr("Scanning")
 
 
 def _k(action_id: str) -> str:
@@ -84,7 +86,7 @@ def build(window: "MainWindow") -> list[TutorialStep]:
     """Return the ordered list of tutorial steps for *window*."""
 
     def canvas(w: "MainWindow"):
-        return w.canvas_slot
+        return w.canvas
 
     def cp(w: "MainWindow"):
         return w.controls_panel
@@ -102,8 +104,8 @@ def build(window: "MainWindow") -> list[TutorialStep]:
             BASICS,
             tr("Welcome to NegPy"),
             tr(
-                "NegPy turns scans of color negatives into finished pictures. Load a roll, sample the film border, "
-                "crop, adjust and export.<br><br>"
+                "NegPy turns scans of film into finished pictures. It works like a darkroom: you pick a paper, "
+                "then set brightness, contrast and color.<br><br>"
                 "The chapter menu jumps anywhere. A circle marks a task to try; Undo reverses it."
             ),
             lambda w: None,
@@ -113,10 +115,11 @@ def build(window: "MainWindow") -> list[TutorialStep]:
             BASICS,
             tr("The Screen"),
             tr(
-                "The Library is on the left, the picture in the middle and the <b>Film Strip</b> under it. "
-                "The tabs on the right adjust the open frame. Edits save by themselves."
+                "The picture is in the middle, the <b>Film Strip</b> under it, and the controls on the right. "
+                "The <b>Roll</b> tab holds what a roll shares, the <b>Frame</b> tab one picture's print. "
+                "Edits save by themselves."
             ),
-            lambda w: rp(w).switcher,
+            lambda w: rp(w).group_switcher,
         ),
         step(
             BASICS,
@@ -156,18 +159,79 @@ def build(window: "MainWindow") -> list[TutorialStep]:
         ),
         step(
             BASICS,
-            tr("Sample the Film Border"),
+            tr("Light Table"),
             tr(
-                "Click <b>Sample Film Border</b>, then the clear film between two frames. NegPy asks if the border "
-                "is for the whole roll or only this frame."
+                "{value} shows the whole roll as film on a light table, for sorting. Right-click a selection to "
+                "stitch parts of a large negative or merge a bracket (HDR).",
+                value=_k("toggle_light_table"),
             ),
-            lambda w: cp(w).film_base_section,
-            focus=lambda w: cp(w).process_sidebar.dmin_btn,
-            pre_hook=lambda w: rp(w).show_tab_by_key("adjust"),
-            task=tr("Click Sample Film Border, then the film border on the picture."),
-            watch=lambda w: w.state.config.process.manual_dmin,
-            guide=("film_base", "Film Base"),
+            lambda w: w.toolbar.btn_light_table,
+            guide=("frames", "Film Strip"),
+        ),
+        step(
+            ROLL,
+            tr("Frame or Roll"),
+            tr(
+                "Each Roll tab card has a <b>Frame / Roll</b> pair. It follows the roll until you change it on one "
+                "frame. <b>Roll</b> gives the roll this frame's value. A Frame tab card copies with <b>Apply to Frames</b>."
+            ),
+            lambda w: cp(w).film_section.roll_btn or cp(w).film_section,
+        ),
+        step(
+            ROLL,
+            tr("Setup"),
+            tr(
+                "Start here. Pick the film (<b>Color</b>, <b>B&amp;W</b> or <b>Slide</b>), what you scanned with, "
+                "and the light. NegPy then shows only the controls your setup uses."
+            ),
+            lambda w: cp(w).film_section,
+            task=tr("Change the film mode, then set it back."),
+            watch=lambda w: w.state.config.process.process_mode,
+            guide=("film", "Setup"),
             offer=_DEMO,
+        ),
+        step(
+            ROLL,
+            tr("Your Scanning Setup"),
+            tr(
+                "These cards fit your scanner. <b>Frame Assembly</b> joins three-color shots or splits half frames. "
+                "<b>Calibration</b> fixes color errors from your light and camera. <b>Optics</b> fixes lens "
+                "distortion and uneven light."
+            ),
+            lambda w: cp(w).sensor_section,
+            guide=("sensor", "Calibration"),
+        ),
+        step(
+            ROLL,
+            tr("Metering"),
+            tr(
+                "To invert a negative, NegPy measures its darkest and brightest parts. Keep the film border and "
+                "holder out: crop tight, or draw the area to measure ({value}).",
+                value=_k("analysis_draw"),
+            ),
+            lambda w: cp(w).process_section,
+            guide=("process", "Metering"),
+        ),
+        step(
+            ROLL,
+            tr("Roll Analysis"),
+            tr(
+                "The frames of one film should print alike. <b>Reanalyze</b> measures the whole roll and shares "
+                "the result, so the frames match. It crops the frames that wait for Auto Crop first. <b>Scenes</b> "
+                "get their own."
+            ),
+            lambda w: cp(w).baseline_section,
+            guide=("baseline", "Roll Analysis"),
+        ),
+        step(
+            ROLL,
+            tr("Roll Average"),
+            tr(
+                "{value} prints this frame on the roll's average brightness and color, and changes nothing. "
+                "<b>Apply</b> keeps it. A film mark on the Film Strip shows the frames that use the average.",
+                value=_k("toggle_average_peek"),
+            ),
+            lambda w: w.toolbar.btn_average,
         ),
         step(
             FRAMING,
@@ -178,7 +242,6 @@ def build(window: "MainWindow") -> list[TutorialStep]:
                 value=_k("crop_guide_next"),
             ),
             lambda w: cp(w).autocrop_section,
-            pre_hook=lambda w: rp(w).show_tab_by_key("crop"),
             focus=lambda w: cp(w).autocrop_sidebar.manual_crop_btn,
             task=tr("Click Draw and drag a new rectangle on the picture. Enter confirms."),
             watch=lambda w: w.state.config.geometry.crop_rect,
@@ -189,11 +252,26 @@ def build(window: "MainWindow") -> list[TutorialStep]:
             FRAMING,
             tr("Straighten"),
             tr(
-                "<b>Level</b>: draw a line along the horizon, and the picture turns to level it. <b>Fine Rotation</b> turns it in small steps."
+                "<b>Level</b>: draw a line along the horizon, and the picture turns to level it. <b>Tilt</b> and "
+                "<b>Swing</b> fix buildings that lean. <b>Square to Film</b> lines the frame up with the film edges."
             ),
             lambda w: cp(w).geometry_section,
             focus=lambda w: cp(w).geometry_sidebar.straighten_btn,
             guide=("geometry", "Straighten"),
+        ),
+        step(
+            PRINTING,
+            tr("Print Stock"),
+            tr(
+                "First pick the paper, as a darkroom printer does. Each real paper has its own contrast and colors. "
+                "<b>Digital (Scan)</b>, the default, renders as a film scanner does."
+            ),
+            lambda w: cp(w).paper_section,
+            focus=lambda w: cp(w).paper_sidebar.paper_combo,
+            task=tr("Pick a print stock other than Digital and compare the print."),
+            watch=lambda w: w.state.config.exposure.paper_profile,
+            guide=("paper", "Paper Response"),
+            offer=_DEMO,
         ),
         step(
             PRINTING,
@@ -203,7 +281,6 @@ def build(window: "MainWindow") -> list[TutorialStep]:
                 "Auto Density sets the brightness of each frame; your change adjusts from there."
             ),
             lambda w: cp(w).tone_section,
-            pre_hook=lambda w: rp(w).show_tab_by_key("adjust"),
             focus=lambda w: cp(w).tone_sidebar.exposure_slider,
             task=tr("Drag Exposure and watch the picture."),
             watch=lambda w: w.state.config.exposure.density,
@@ -226,6 +303,16 @@ def build(window: "MainWindow") -> list[TutorialStep]:
         ),
         step(
             PRINTING,
+            tr("Test Strip"),
+            tr("A <b>test strip</b> prints the frame as a grid of brightness and contrast steps. Click the one you like."),
+            lambda w: cp(w).tone_section,
+            focus=lambda w: cp(w).tone_sidebar.test_strip_btn,
+            task=tr("Press {value} to make a test strip.", value=_k("toggle_test_strip")),
+            watch=lambda w: w.state.test_strip,
+            offer=_DEMO,
+        ),
+        step(
+            PRINTING,
             tr("Lights and Darks"),
             tr(
                 "<b>Lights</b> and <b>Darks</b> change only the highlights or only the shadows. "
@@ -240,34 +327,20 @@ def build(window: "MainWindow") -> list[TutorialStep]:
         ),
         step(
             PRINTING,
-            tr("Color"),
+            tr("Filtration"),
             tr(
-                "<b>Temperature</b> makes the picture warmer or cooler, and <b>Tint</b> greener or more magenta. "
-                "The dropper makes a gray area you click neutral."
+                "Correct the color, like the filters of an enlarger. Click <b>Pick WB</b>, then something that "
+                "should be gray, or drag a color slider. {value} opens a grid of color choices.",
+                value=_k("toggle_ring_around"),
             ),
             lambda w: cp(w).color_section,
-            task=tr("Drag Temperature or Tint, or click the dropper and then a gray area."),
-            watch=lambda w: (w.state.config.exposure.wb_magenta, w.state.config.exposure.wb_yellow),
-            guide=("color", "Color"),
+            task=tr("Click Pick WB, then a gray area in the picture, or drag a filter slider."),
+            watch=lambda w: (w.state.config.exposure.wb_cyan, w.state.config.exposure.wb_magenta, w.state.config.exposure.wb_yellow),
+            guide=("color", "Filtration"),
             offer=_DEMO,
         ),
         step(
-            LOOK,
-            tr("Dust and Scratches"),
-            tr(
-                "<b>Optical Removal</b> and <b>IR Removal</b> find dust by themselves. <b>Heal</b> paints dust away, "
-                "<b>Scratch</b> and <b>Line</b> repair scratches, and <b>Clone</b> copies film over a defect."
-            ),
-            lambda w: cp(w).retouch_section,
-            pre_hook=lambda w: rp(w).show_tab_by_key("retouch"),
-            focus=lambda w: cp(w).retouch_sidebar.pick_dust_btn,
-            task=tr("Pick Heal and click a dust speck on the picture."),
-            watch=lambda w: w.state.config.retouch,
-            guide=("retouch", "Retouch"),
-            offer=_DEMO,
-        ),
-        step(
-            LOOK,
+            PRINTING,
             tr("Dodge and Burn"),
             tr(
                 "Make one area lighter (dodge) or darker (burn). Draw a shape, an oval or a fading card edge, then "
@@ -279,6 +352,77 @@ def build(window: "MainWindow") -> list[TutorialStep]:
             watch=lambda w: tuple((m.stops, m.grade) for m in w.state.config.local.masks if m.stops or m.grade),
             guide=("local", "Dodge & Burn"),
             offer=_DEMO,
+        ),
+        step(
+            PRINTING,
+            tr("Pick Better"),
+            tr(
+                "Not sure which slider to move? <b>Pick Better</b>, the balance scale, shows two versions beside "
+                "your edit. Click the better one; each round tunes one control."
+            ),
+            lambda w: cp(w).pick_better_btn,
+        ),
+        step(
+            LOOK,
+            tr("Lab"),
+            tr(
+                "Finishing as a lab scanner does it. <b>Chroma</b> sets color strength, <b>Sharpening</b> sharpens "
+                "detail, and <b>Glow</b> and <b>Halation</b> add a soft or a red glow around bright areas."
+            ),
+            lambda w: cp(w).lab_section,
+            task=tr("Drag any Lab slider and watch the print."),
+            watch=lambda w: w.state.config.lab,
+            guide=("lab", "Lab"),
+            offer=_DEMO,
+        ),
+        step(
+            LOOK,
+            tr("Toning"),
+            tr(
+                "<b>Toning</b> changes the color of a B&amp;W print, as darkroom toners do; <b>Split Toning</b> "
+                "tints any print. <b>Alternative Processes</b> gives lith, cyanotype and Sabattier looks."
+            ),
+            lambda w: cp(w).toning_section,
+            task=tr("Drag Shadow Strength, then turn Shadow Hue."),
+            watch=lambda w: w.state.config.toning,
+            guide=("toning", "Toning"),
+            offer=_DEMO,
+        ),
+        step(
+            LOOK,
+            tr("Dust and Scratches"),
+            tr(
+                "<b>Optical Removal</b> and <b>IR Removal</b> find dust by themselves. <b>Heal</b> paints dust away, "
+                "<b>Scratch</b> and <b>Line</b> repair scratches, and <b>Clone</b> copies film over a defect."
+            ),
+            lambda w: cp(w).retouch_section,
+            focus=lambda w: cp(w).retouch_sidebar.pick_dust_btn,
+            task=tr("Pick Heal and click a dust speck on the picture."),
+            watch=lambda w: w.state.config.retouch,
+            guide=("retouch", "Retouch"),
+            offer=_DEMO,
+        ),
+        step(
+            LOOK,
+            tr("Finishing"),
+            tr(
+                "<b>Vignette</b> darkens the edges, <b>Filed Carrier</b> adds a rough black frame, and <b>Border</b> puts a mat around the print."
+            ),
+            lambda w: cp(w).finish_section,
+            task=tr("Drag Vignette Burn, or give the print a Border."),
+            watch=lambda w: w.state.config.finish,
+            guide=("finish", "Finishing"),
+            offer=_DEMO,
+        ),
+        step(
+            SEEING,
+            tr("The Analysis Readout"),
+            tr(
+                "The readout above the tabs describes the print: the paper curve with histograms, a strip of zones "
+                "from black to white, and warnings when parts go pure black or white."
+            ),
+            lambda w: rp(w).analysis_section,
+            guide=("analysis", "Analysis"),
         ),
         step(
             SEEING,
@@ -294,6 +438,27 @@ def build(window: "MainWindow") -> list[TutorialStep]:
             offer=_DEMO,
         ),
         step(
+            SEEING,
+            tr("Soft Proof"),
+            tr(
+                "<b>Soft Proof</b> ({value}) shows on screen how the picture will look on a given printer and paper.",
+                value=_k("toggle_soft_proof"),
+            ),
+            lambda w: rp(w).export_sidebar._soft_proof_section,
+            guide=("soft_proof", "Soft Proof"),
+        ),
+        step(
+            OUTPUT,
+            tr("Presets"),
+            tr(
+                "A <b>preset</b> keeps the settings you choose under a name. Apply it to this frame, the selected "
+                "frames or the whole roll. Presets are on the star tab, with your favorite sliders."
+            ),
+            lambda w: cp(w).presets_section,
+            pre_hook=lambda w: rp(w).show_tab_by_key("favourites"),
+            guide=("presets", "Presets"),
+        ),
+        step(
             OUTPUT,
             tr("History and Work Prints"),
             tr(
@@ -306,21 +471,38 @@ def build(window: "MainWindow") -> list[TutorialStep]:
         ),
         step(
             OUTPUT,
-            tr("Copy, Paste and Sync"),
-            tr(
-                "<b>Copy</b> keeps the settings of this frame, and <b>Paste</b> puts them on the selected frames. "
-                "<b>Sync</b> shares the settings you pick with other frames of the roll."
-            ),
-            lambda w: rp(w).sync_btn,
+            tr("Metadata"),
+            tr("Camera, lens and film details go into every export, so photo apps show your film gear. Set them once for the roll."),
+            lambda w: rp(w).metadata_sidebar,
+            pre_hook=lambda w: rp(w).show_tab_by_key("metadata"),
+            guide=("metadata_gear", "Analog Gear"),
         ),
         step(
             OUTPUT,
             tr("Export"),
-            tr("<b>Export</b> opens the Export window. Pick the format, size, border and folder, then click <b>Export</b> in it."),
-            lambda w: w.left_panel.export_btn,
+            tr(
+                "Pick a format and size on <b>File</b>, then click <b>Export</b> at the bottom; its arrow picks this "
+                "frame, the selection or all frames. <b>Flat</b> exports a flat master for other editors."
+            ),
+            lambda w: rp(w).export_sidebar,
+            focus=lambda w: rp(w).export_sidebar.intent_btn,
+            task=tr("Click Flat or Linear to change the output intent."),
+            watch=lambda w: rp(w).export_sidebar.intent_btn.currentIndex(),
+            pre_hook=lambda w: rp(w).show_tab_by_key("export"),
         ),
         step(
-            OUTPUT,
+            SCANNING,
+            tr("Scanning"),
+            tr(
+                "Scan straight into NegPy, from a film scanner (Coolscan, Plustek or SANE) or a camera on a copy "
+                "stand with a Scanlight. The frames open as a roll while they scan."
+            ),
+            lambda w: rp(w).scan_device_section,
+            pre_hook=lambda w: (rp(w).show_tab_by_key("scan"), rp(w).show_scan_source("film")),
+            guide=("scan_device", "Device"),
+        ),
+        step(
+            SCANNING,
             tr("You Are Ready"),
             tr(
                 "{value} lists every shortcut and {value1} finds any control. Each card's ⓘ opens its guide. "
@@ -329,6 +511,6 @@ def build(window: "MainWindow") -> list[TutorialStep]:
                 value1=_k("command_palette"),
             ),
             lambda w: None,
-            pre_hook=lambda w: rp(w).show_tab_by_key("adjust"),
+            pre_hook=lambda w: rp(w).show_tab_by_key("roll"),
         ),
     ]

@@ -1,29 +1,18 @@
 from negpy.kernel.system.i18n import tr
 from typing import Optional
 
+import qtawesome as qta
 from PyQt6.QtWidgets import (
-    QFrame,
-    QHBoxLayout,
-    QLabel,
     QMenu,
     QWidget,
     QVBoxLayout,
 )
-from PyQt6.QtCore import QSize, Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 
 from negpy.desktop.controller import AppController
 from negpy.desktop.view.shortcut_registry import label_with_shortcut, tooltip_with_shortcut
 from negpy.desktop.view.styles.color_vision import palette_for
-from negpy.desktop.view.styles.line_icons import line_icon
-from negpy.desktop.view.styles.templates import (
-    BAR_BUTTON_HEIGHT,
-    LINE_ICON_SIZE,
-    header_actions,
-    hint_label,
-    section_subheader,
-    set_hint_kind,
-    wrap_tooltip,
-)
+from negpy.desktop.view.styles.templates import gradient_icon, header_actions, hint_label, section_subheader, set_hint_kind, wrap_tooltip
 from negpy.desktop.view.widgets.collapsible import NO_ROLL_SCOPE_HINT, CollapsibleSection, make_section
 from negpy.desktop.view.widgets.charts import MiniCurveWidget, MiniHistogramWidget, MiniRGBHistogramWidget
 from negpy.desktop.view.styles.theme import THEME
@@ -76,7 +65,6 @@ from negpy.desktop.view.sidebar.toning import ToningSidebar
 from negpy.desktop.view.sidebar.retouch import RetouchSidebar
 from negpy.desktop.view.sidebar.local import LocalSidebar
 from negpy.desktop.view.sidebar.finish import FinishSidebar
-from negpy.desktop.view.widgets.retired import retire
 
 _DEMOSAIC_FIELDS = ("highlight_reconstruction",)
 # GeometryConfig is split across three cards: Crop and Geometry are this frame's own,
@@ -298,44 +286,6 @@ class ControlsPanel(QWidget):
             background_widget=self.metering_histogram,
         )
 
-        # The first step of an edit: the clear film border sets the black point and color balance.
-        film_base_body = QFrame()
-        # A property, not an object name: the section renames its content body.
-        film_base_body.setProperty("film_base", True)
-        film_base_layout = QHBoxLayout(film_base_body)
-        film_base_pad = THEME.space_xl + 2
-        film_base_layout.setContentsMargins(film_base_pad, film_base_pad, film_base_pad, film_base_pad)
-        film_base_layout.setSpacing(film_base_pad)
-        film_base_layout.addWidget(self.process_sidebar.dmin_swatch)
-        film_base_title = QLabel(tr("Film Base"))
-        film_base_title.setObjectName("film_base_title")
-        film_base_text = QVBoxLayout()
-        film_base_text.setSpacing(THEME.space_xs)
-        film_base_text.addStretch(1)
-        film_base_text.addWidget(film_base_title)
-        film_base_text.addWidget(self.process_sidebar.dmin_hint)
-        film_base_text.addStretch(1)
-        film_base_layout.addLayout(film_base_text, 1)
-        dmin_btn = self.process_sidebar.dmin_btn
-        # The card is the picker's label, so the button is a square icon: the Adjust tab's one
-        # orange call to action. Its clear button sits beside it instead of inside it.
-        dmin_btn.removeEventFilter(dmin_btn.clear_pin)
-        film_base_layout.addWidget(dmin_btn.clear_btn)
-        dmin_btn.setText("")
-        dmin_btn.setStyleSheet("")
-        dmin_btn.setProperty("pick_primary", True)
-        dmin_btn.setIcon(line_icon("pencil", color=THEME.text_on_primary, color_disabled=THEME.text_on_primary))
-        dmin_btn.setIconSize(QSize(LINE_ICON_SIZE + 1, LINE_ICON_SIZE + 1))
-        dmin_btn.setFixedSize(BAR_BUTTON_HEIGHT + 2, BAR_BUTTON_HEIGHT + 2)
-        film_base_layout.addWidget(dmin_btn)
-        self.film_base_section = self._make_section(
-            tr("Film Base"),
-            "film_base",
-            film_base_body,
-            icon_name="fa5s.eye-dropper",
-            collapsible=False,
-        )
-
         self.sensor_sidebar = SensorSidebar(self.controller)
         self.sensor_section = self._make_section(
             # Bare name: it holds the crosstalk matrix and Hue Trim as well as the sensor unmix. The
@@ -371,14 +321,13 @@ class ControlsPanel(QWidget):
 
         self.color_sidebar = ColorSidebar(self.controller)
         self.color_histogram = MiniRGBHistogramWidget()
-        # The panel's own histogram, above the tabs.
-        self.rgb_histogram = MiniRGBHistogramWidget()
         # Titled "Filtration"; the persisted "color" section key stays.
         self.color_section = self._make_section(
-            tr("Color"),
+            tr("Filtration"),
             "color",
             self.color_sidebar,
             icon_name="fa5s.palette",
+            background_widget=self.color_histogram,
         )
 
         self.tone_sidebar = ToneSidebar(self.controller)
@@ -388,10 +337,8 @@ class ControlsPanel(QWidget):
             "tone",
             self.tone_sidebar,
             icon_name="fa5s.sun",
+            background_widget=self.tone_histogram,
         )
-        self.tone_section.add_header_widget(self.tone_sidebar.tone_profile_header)
-        # The cards sit under the panel's own histogram, so their header strips stay built but unseen.
-        retire(self, self.color_histogram, self.tone_histogram)
 
         self.paper_sidebar = PaperSidebar(self.controller)
         self.paper_curve = MiniCurveWidget()
@@ -404,9 +351,8 @@ class ControlsPanel(QWidget):
         )
 
         self.lab_sidebar = LabSidebar(self.controller)
-        self.color_sidebar.add_saturation(self.lab_sidebar.saturation_slider)
         self.lab_section = self._make_section(
-            tr("Detail"),
+            tr("Lab"),
             "lab",
             self.lab_sidebar,
             icon_name="fa5s.flask",
@@ -454,50 +400,45 @@ class ControlsPanel(QWidget):
 
         self.finish_sidebar = FinishSidebar(self.controller)
         self.finish_section = self._make_section(
-            tr("Border"),
+            tr("Finishing"),
             "finish",
             self.finish_sidebar,
             icon_name="fa5s.paint-brush",
         )
 
-        # The workflow pages, each a tab in RightPanel. The other cards stay built for their sync
-        # code, and RightPanel keeps them out of view.
+        # Group the sections into workflow pages (each becomes a tab in RightPanel). Calibration,
+        # Demosaic, Roll Analysis and Normalization are roll-wide facts, not per-frame edits --
+        # RightPanel builds them into its own top-level Roll tab instead of a page here, and
+        # places Presets on its Favorites tab.
         groups = [
             (
-                "adjust",
-                tr("Adjust: Film Base, Tone, Color, Detail, Light Leak"),
-                tr("Adjust"),
-                [self.film_base_section, self.tone_section, self.color_section, self.lab_section, self.leak_section],
-                ["film_base_section", "tone_section", "color_section", "lab_section", "leak_section"],
-            ),
-            (
-                "crop",
-                tr("Crop: Crop, Straighten"),
-                tr("Crop"),
+                "geometry",
+                tr("Geometry"),
+                tr("Geometry"),
                 [self.autocrop_section, self.geometry_section],
                 ["autocrop_section", "geometry_section"],
             ),
             (
-                "retouch",
-                tr("Retouch: Retouch, Dodge & Burn"),
-                tr("Retouch"),
-                [self.retouch_section, self.local_section],
-                ["retouch_section", "local_section"],
+                "tone",
+                tr("Exposure: Filtration, Tone, Paper Response, Dodge & Burn"),
+                tr("Exposure"),
+                [self.color_section, self.tone_section, self.paper_section, self.local_section],
+                ["color_section", "tone_section", "paper_section", "local_section"],
             ),
-        ]
-        self.retired_sections = [
-            self.presets_section,
-            self.optics_section,
-            self.film_section,
-            self.assembly_section,
-            self.baseline_section,
-            self.process_section,
-            self.sensor_section,
-            self.fade_section,
-            self.demosaic_section,
-            self.paper_section,
-            self.altproc_section,
-            self.toning_section,
+            (
+                "color",
+                tr("Look: Lab, Alternative Processes, Toning"),
+                tr("Look"),
+                [self.lab_section, self.altproc_section, self.toning_section],
+                ["lab_section", "altproc_section", "toning_section"],
+            ),
+            (
+                "finish",
+                tr("Finish: Retouch, Finishing, Light Leak"),
+                tr("Finish"),
+                [self.retouch_section, self.finish_section, self.leak_section],
+                ["retouch_section", "finish_section", "leak_section"],
+            ),
         ]
 
         self.pages = []
@@ -506,8 +447,27 @@ class ControlsPanel(QWidget):
             page = QWidget()
             page_layout = QVBoxLayout(page)
             page_layout.setContentsMargins(0, 0, 0, 0)
-            # A card's last row already ends in a sidebar's bottom margin, so the gap to the next caption is small.
-            page_layout.setSpacing(THEME.space_xs)
+            page_layout.setSpacing(THEME.space_lg)
+            # A one-card tab has no header: that card's own is already the whole tab's.
+            header = (
+                self._make_tab_header(title, sections, [a.removesuffix("_section") for a in section_attrs]) if len(sections) > 1 else None
+            )
+            if header is not None:
+                page_layout.addWidget(header)
+                if key == "tone":
+                    self._add_pick_better(header)
+                    self._add_auto_mirror(header)
+                elif key == "geometry":
+                    self.auto_crop_mirror_btn = header.add_mirror(self.autocrop_sidebar.auto_frame_btn)
+                    self.square_to_film_mirror_btn = header.add_mirror(
+                        self.geometry_sidebar.auto_skew_btn,
+                        qta.icon("fa5s.ruler-combined", color=THEME.text_hint, color_disabled=THEME.text_muted),
+                    )
+                elif key == "color":
+                    self.auto_masking_mirror_btn = header.add_mirror(self.lab_sidebar.auto_masking_btn)
+                elif key == "finish":
+                    self.optical_removal_mirror_btn = header.add_mirror(self.retouch_sidebar.auto_dust_btn)
+                    self.ir_removal_mirror_btn = header.add_mirror(self.retouch_sidebar.ir_dust_btn)
             for section in sections:
                 page_layout.addWidget(section)
             page_layout.addStretch(1)
@@ -518,9 +478,60 @@ class ControlsPanel(QWidget):
                     "tooltip": tooltip,
                     "widget": page,
                     "sections": section_attrs,
-                    "header": None,
+                    "header": header,
                 }
             )
+
+    def _make_tab_header(self, title: str, sections: list, card_keys: list[str]) -> TabHeader:
+        """One tab's header bar: how many of the cards below it are edited, and the reset
+        and apply that reach all of them."""
+        header = TabHeader(title)
+        header.bind(sections)
+        header.apply_requested.connect(lambda keys=tuple(card_keys): self._apply_tab(keys))
+        self.tab_headers.append(header)
+        return header
+
+    def _add_pick_better(self, header: TabHeader) -> None:
+        """Pick Better tunes Filtration, Tone and Paper Response, so it sits on the Exposure tab's header."""
+        self.pick_better_btn = header.add_lead_toggle(gradient_icon("fa5s.balance-scale"), self._pick_better_tooltip())
+        self.pick_better_btn.clicked.connect(lambda checked: self.controller.toggle_pick_better(force=checked))
+        # Session state, not config, so the button follows the controller rather than sync_ui.
+        self.controller.pick_better_changed.connect(self._sync_pick_better_btn)
+
+    def _add_auto_mirror(self, header: TabHeader) -> None:
+        """The Tone card's Auto button again on the tab's header: the one menu, so both stay in step."""
+        auto = self.tone_sidebar.auto_btn
+        icon = qta.icon("fa5s.magic", color=THEME.text_hint, color_on=THEME.text_primary, color_disabled=THEME.text_muted)
+        self.auto_mirror_btn = header.add_lead_toggle(icon, auto.plain_tooltip)
+        self.auto_mirror_btn.setMenu(auto.choice_menu)
+        self.auto_mirror_btn.setChecked(auto.isChecked())
+        auto.mirror_right_click(self.auto_mirror_btn)
+        auto.toggled.connect(self.auto_mirror_btn.setChecked)
+
+    @staticmethod
+    def _pick_better_tooltip(printing: bool = False) -> str:
+        if printing:
+            return tr("Printing Pick Better…")
+        return tooltip_with_shortcut(
+            tr("Pick Better: shows two versions beside your edit, and each click on the better one tunes one control."),
+            "toggle_pick_better",
+        )
+
+    def _sync_pick_better_btn(self, _up: bool) -> None:
+        """ponytail: Pick Better is one job with no per-pair progress — the button is
+        icon-only, so it goes dead with a 'printing' tooltip rather than changing its
+        label. Per-pair progress if the endless refinement ever feels slow."""
+        state = self.controller.state
+        self.pick_better_btn.setChecked(state.pick_better or state.pick_better_pending)
+        self.pick_better_btn.setEnabled(not state.pick_better_pending)
+        self.pick_better_btn.setToolTip(wrap_tooltip(self._pick_better_tooltip(printing=state.pick_better_pending)))
+
+    def _apply_tab(self, card_keys: tuple) -> None:
+        """Every card on the tab in one picker: a one-time copy to other frames."""
+        live = [k for k in card_keys if not getattr(self, f"{k}_section").isHidden()]
+        rows = list(dict.fromkeys(r for k in live for r in frame_card_rows(k)))
+        if rows:
+            open_apply_dialog(self, self.controller.session, rows=rows)
 
     def _make_section(
         self,
@@ -614,7 +625,11 @@ class ControlsPanel(QWidget):
             (self.retouch_sidebar.auto_dust_btn, "toggle_optical_removal"),
             (self.retouch_sidebar.right_click_btn, "toggle_right_click_excludes"),
             (self.retouch_sidebar.ir_dust_btn, "toggle_ir_removal"),
+            (self.optical_removal_mirror_btn, "toggle_optical_removal"),
+            (self.ir_removal_mirror_btn, "toggle_ir_removal"),
+            (self.auto_crop_mirror_btn, "auto_crop"),
             (self.lab_sidebar.auto_masking_btn, "toggle_auto_masking"),
+            (self.auto_masking_mirror_btn, "toggle_auto_masking"),
             (self.flatfield_sidebar.enable_btn, "toggle_flat_field"),
             (self.flatfield_sidebar.check_btn, "toggle_flatfield_peek"),
             (self.leak_sidebar.enable_btn, "toggle_light_leak"),
@@ -1186,18 +1201,13 @@ class ControlsPanel(QWidget):
 
     def _update_histogram(self) -> None:
         """Repaint only when the render produced a new buffer."""
-        metrics = self.controller.state.last_metrics
-        # A render with no read leaves the key out, and the last frame's base stays.
-        if "film_base_density" in metrics:
-            self.process_sidebar.dmin_swatch.set_read(metrics["film_base_density"])
-        buf = metrics.get("histogram_raw")
+        buf = self.controller.state.last_metrics.get("histogram_raw")
         if buf is self._last_histogram_buf:
             return
         self._last_histogram_buf = buf
         self.tone_histogram.update_data(buf)
         self.color_histogram.update_data(buf)
         self.metering_histogram.update_data(buf)
-        self.rgb_histogram.update_data(buf)
 
     def _reset_film_fields(self) -> None:
         """Film Mode and Positive both carry side effects their plain fields do not

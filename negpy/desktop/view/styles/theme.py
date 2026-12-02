@@ -14,89 +14,50 @@ class ThemeConfig:
     font_size_base: int = 13
     font_size_header: int = 14
     font_size_title: int = 16
-    # The large Exposure figure over the Tone card's sliders.
-    font_size_readout: int = 34
     # Chart axis and swatch captions only: the one size below the reading scale.
     font_size_micro: int = 9
-    # A card's caption and a list row's second line, as in the window's mockup.
-    font_size_caption: int = 11
 
-    # Colors. Surfaces, darkest first. Panel and card surfaces are translucent (#AARRGGBB):
-    # the main window paints a blurred copy of the open photo and soft glows behind them.
+    # Colors. Surfaces, darkest first.
     # bg_dark is also the macOS window background (view/mac_window.py): an alternate theme updates that fix.
-    bg_dark: str = "#0A0D16"
-    bg_panel: str = "#8F111521"
-    bg_input: str = "#0B0E17"
-    bg_card: str = "#8F111521"
-    bg_header: str = "#171C29"
-    bg_selected: str = "#262B38"
-    bg_hover: str = "#1E2331"
-    bg_menu_selected: str = "#2A3142"
+    bg_dark: str = "#323232"
+    bg_panel: str = "#323232"
+    bg_input: str = "#2F2F2F"
+    bg_card: str = "#373737"
+    bg_header: str = "#3B3B3B"
+    bg_selected: str = "#484848"
+    bg_hover: str = "#4C4C4C"
+    bg_menu_selected: str = "#545454"
     # A checked toggle and a segmented control's current choice; also the Scan button's tint
     # while it cannot start or while it reads Stop.
-    bg_checked: str = "#132C44"
-    bg_checked_hover: str = "#143856"
-    border_checked: str = "#164F7A"
-    # The raised chip of the right panel's tab strip, a neutral step over its track.
-    bg_segment: str = "#2A2F3C"
-    # The main window's floating cards (styles/templates.glass_card) and their thin edge.
-    glass_bg: str = "#8F111521"
-    glass_edge: str = "#14FFFFFF"
-    # A button resting on a card: a faint white lift over the glass.
-    surface_button: str = "#0AFFFFFF"
-    border_checked_hover: str = "#1EA7FF"
+    bg_checked: str = "#504242"
+    bg_checked_hover: str = "#5B4544"
+    border_checked: str = "#714A4A"
+    border_checked_hover: str = "#865050"
     # The primary action: the strongest button on a panel.
-    bg_primary: str = "#1EA7FF"
-    bg_primary_hover: str = "#4DB8FF"
-    # Sync on the right bar: an accent tint over glass (#AARRGGBB).
-    bar_accent_bg: str = "#291EA7FF"
-    # The open roll's row in the Library (#AARRGGBB).
-    surface_button_open: str = "#14FFFFFF"
-    bar_accent_edge: str = "#661EA7FF"
-    # The canvas pill (#AARRGGBB): a gray glass over the photo, and the thin divider between its groups.
-    bar_pill_bg: str = "#B81C1D20"
-    bar_divider: str = "#1AFFFFFF"
-    # The Hot Folder card while it watches (#AARRGGBB): accent_blue at low alpha.
-    hot_folder_bg: str = "#141EA7FF"
-    hot_folder_edge: str = "#381EA7FF"
+    bg_primary: str = "#724241"
+    bg_primary_hover: str = "#824747"
     # An edited card's frame-scope stripe and lit Frame icon; a roll-scope card takes border_checked_hover.
     border_scope_frame: str = "#5D4B24"
     # The dot on an edited control. A warning takes a sign in warn_amber, never a dot.
-    mark_edited: str = "#8FD1FF"
-    # The low end of the primary gradient and the canvas strip's job bar.
-    progress_fill: str = "#1491E6"
-    bg_accent_muted: str = "#16202C"
-    border_input: str = "#1D2230"
-    border_primary: str = "#262B38"
-    border_color: str = "#2D3342"
-    border_hover: str = "#3A4152"
+    mark_edited: str = "#C79A3A"
+    # The canvas strip's job bar: the one warm red bright enough to read as progress.
+    progress_fill: str = "#9C3B3B"
+    bg_accent_muted: str = "#3F3939"
+    border_input: str = "#3F3F3F"
+    border_primary: str = "#4C4C4C"
+    border_color: str = "#595959"
+    border_hover: str = "#606060"
     # Keyboard focus: a neutral edge, as hover and the arrow-key row are neutral.
-    border_focus: str = "#8A93A6"
-    border_indicator: str = "#454C5E"
-    slider_disabled: str = "#5A5D66"
-    # The slider: a thin translucent track, an accent fill from the anchor, a white knob on a soft shadow.
-    slider_track: str = "#1FFFFFFF"
-    slider_fill: str = "#1EA7FF"
-    slider_knob: str = "#FFFFFF"
-    slider_shadow: str = "#66000000"
-    # Temperature and Tint tracks: cool to warm, green to magenta.
-    temp_cool: str = "#4C7BD9"
-    temp_neutral: str = "#D9D3C4"
-    temp_warm: str = "#E3A247"
-    tint_green: str = "#4FB06A"
-    tint_neutral: str = "#D2D2D2"
-    tint_magenta: str = "#C25AB8"
+    border_focus: str = "#898989"
+    border_indicator: str = "#696969"
+    slider_disabled: str = "#7C7C7C"
     text_on_accent: str = "#FFFFFF"
-    # The label and icon on the orange primary fill, where white reads too faint.
-    text_on_primary: str = "#04121F"
-    text_primary: str = "#F4F4F4"
-    text_secondary: str = "#CACACA"
+    text_primary: str = "#E4E4E4"
+    text_secondary: str = "#BCBCBC"
     # hint = readable secondary copy (5.1:1 on bg_panel); muted = disabled widgets only, and
     # too dim (3.0:1) for text a user must read.
-    text_hint: str = "#9C9C9C"
-    # A card's caption (Histogram, Library, Tone): a step quieter than a hint.
-    text_caption: str = "#6E6F76"
-    text_muted: str = "#707070"
+    text_hint: str = "#A4A4A4"
+    text_muted: str = "#7A7A7A"
     text_unit: str = "#8B8B8B"
     warn_amber: str = "#C79A3A"
     # Marks drawn over the photo: white on a dark edge or plate, which reads on any picture.
@@ -117,20 +78,20 @@ class ThemeConfig:
     space_2xl: int = 16
 
     # Radius scale (px)
-    radius_sm: int = 6
-    radius_md: int = 8
-    radius_lg: int = 12
+    radius_sm: int = 3
+    radius_md: int = 4
+    radius_lg: int = 6
 
     # Surface overlay tokens (rgba). Integer alpha where a widget sheet reads it.
     surface_scrim: str = "rgba(5, 5, 5, 115)"
     surface_pill: str = "rgba(0, 0, 0, 140)"
-    surface_reveal_flash: str = "rgba(30, 167, 255, 0.30)"  # border_checked_hover, faint
+    surface_reveal_flash: str = "rgba(134, 80, 80, 0.35)"  # border_checked_hover, faint
     surface_hover_faint: str = "#0CFFFFFF"  # #AARRGGBB: QColor reads it, not rgba()
-    surface_overlay: str = "rgba(17,21,33,0.88)"
+    surface_overlay: str = "rgba(50,50,50,0.88)"
     # A card header over its chart: light enough for the chart to read through.
-    header_veil: str = "rgba(17,21,33,0.55)"
-    header_veil_hover: str = "rgba(30,36,52,0.62)"
-    surface_overlay_hover: str = "rgba(30,36,52,0.88)"
+    header_veil: str = "rgba(63,63,63,0.55)"
+    header_veil_hover: str = "rgba(72,72,72,0.62)"
+    surface_overlay_hover: str = "rgba(72,72,72,0.88)"
 
     # Font weight scale
     weight_regular: int = 400
@@ -162,18 +123,13 @@ class ThemeConfig:
 
     # Canvas background swatches, equal CIE L* steps from black to white.
     canvas_bg_black: str = "#070707"
-    canvas_bg_dark_grey: str = "#0E121C"
+    canvas_bg_dark_grey: str = "#3A3A3A"
     canvas_bg_mid_grey: str = "#6F6F6F"
     canvas_bg_light_grey: str = "#AAAAAA"
     canvas_bg_white: str = "#E8E8E8"
 
-    # The accent as a named hue: the info chip and the Hot Folder card.
-    accent_blue: str = "#1EA7FF"
-    # Text on a checked toggle and on Sync: a light tint of the accent.
-    text_checked: str = "#8FD1FF"
-
     # Status semantic
-    status_success: str = "#3DDC84"
+    status_success: str = "#33AD83"
 
     sidebar_expanded_defaults: Dict[str, bool] = field(
         default_factory=lambda: {

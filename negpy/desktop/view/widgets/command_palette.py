@@ -27,7 +27,6 @@ from negpy.desktop.view.slider_shortcut_groups import SLIDER_GROUPS
 from negpy.desktop.view.styles.templates import BAR_BUTTON_HEIGHT, TOP_ROW_HEIGHT, hint_label
 from negpy.desktop.view.styles.theme import THEME
 from negpy.desktop.view.widgets.collapsible import CollapsibleSection, hidden_by_gating
-from negpy.desktop.view.widgets.retired import is_retired
 from negpy.desktop.view.widgets.segmented_choice import SegmentedChoice
 from negpy.desktop.view.widgets.sliders import CompactSlider, align_slider_columns, clone_slider
 from negpy.desktop.view.widgets.tab_header import TabHeader
@@ -36,45 +35,45 @@ from negpy.desktop.view.widgets.tab_header import TabHeader
 SYNONYMS: dict[str, tuple[str, ...]] = {
     "对比度": ("Contrast", "Contrast Mask"),
     "亮度": ("Exposure",),
-    "饱和度": ("Saturation",),
-    "白平衡": ("Color", "Temperature"),
+    "饱和度": ("Chroma", "Dye Separation"),
+    "白平衡": ("Filtration", "Temperature"),
     "透视": ("Tilt", "Swing"),
     "除尘": ("Retouch",),
     "コントラスト": ("Contrast", "Contrast Mask"),
     "明るさ": ("Exposure",),
-    "彩度": ("Saturation",),
-    "ホワイトバランス": ("Color", "Temperature"),
+    "彩度": ("Chroma", "Dye Separation"),
+    "ホワイトバランス": ("Filtration", "Temperature"),
     "パース": ("Tilt", "Swing"),
     "ほこり除去": ("Retouch",),
     "대비": ("Contrast", "Contrast Mask"),
     "밝기": ("Exposure",),
-    "채도": ("Saturation",),
-    "화이트 밸런스": ("Color", "Temperature"),
+    "채도": ("Chroma", "Dye Separation"),
+    "화이트 밸런스": ("Filtration", "Temperature"),
     "원근": ("Tilt", "Swing"),
     "먼지 제거": ("Retouch",),
     "kontrast": ("Contrast", "Contrast Mask"),
     "helligkeit": ("Exposure",),
-    "sättigung": ("Saturation",),
-    "weißabgleich": ("Color", "Temperature"),
+    "sättigung": ("Chroma", "Dye Separation"),
+    "weißabgleich": ("Filtration", "Temperature"),
     "perspektive": ("Tilt", "Swing"),
     "staubentfernung": ("Retouch",),
     "độ tương phản": ("Contrast", "Contrast Mask"),
     "độ sáng": ("Exposure",),
-    "độ bão hòa": ("Saturation",),
-    "cân bằng trắng": ("Color", "Temperature"),
+    "độ bão hòa": ("Chroma", "Dye Separation"),
+    "cân bằng trắng": ("Filtration", "Temperature"),
     "phối cảnh": ("Tilt", "Swing"),
     "xóa bụi": ("Retouch",),
     "lysstyrke": ("Exposure",),
-    "metning": ("Saturation",),
-    "hvitbalanse": ("Color", "Temperature"),
+    "metning": ("Chroma", "Dye Separation"),
+    "hvitbalanse": ("Filtration", "Temperature"),
     "perspektiv": ("Tilt", "Swing"),
     "støvfjerning": ("Retouch",),
     "density": ("Exposure", "Print Density"),
     "ev": ("Exposure",),
     "grade": ("Contrast",),
-    "white balance": ("Color", tr("Temperature")),
-    "wb": ("Color", tr("Temperature")),
-    "tint": ("Tint",),
+    "white balance": ("Filtration", tr("Temperature")),
+    "wb": ("Filtration", tr("Temperature")),
+    "tint": ("Magenta",),
     "kelvin": (tr("Temperature"),),
     "blacks": ("Black Point", "Toe"),
     "whites": ("White Point", "Shoulder"),
@@ -82,8 +81,8 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
     "shadows": ("Darks", "Toe"),
     "levels": ("White Point", "Black Point"),
     "curve": ("Tone",),
-    "saturation": ("Saturation",),
-    "vibrance": ("Saturation",),
+    "saturation": ("Chroma", "Dye Separation"),
+    "vibrance": ("Chroma", "Skin Protection"),
     "clarity": ("CLAHE", "Contrast Mask"),
     "local contrast": ("CLAHE",),
     "sharpness": ("Sharpening",),
@@ -93,7 +92,8 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
     "straighten": ("Fine Rotation",),
     "perspective": ("Tilt", "Swing"),
     "keystone": ("Tilt", "Swing"),
-    "border": ("Border",),
+    "vignette": ("Finishing",),
+    "border": ("Finishing",),
     "dust": ("Retouch",),
     "spots": ("Retouch",),
     "split toning": ("Toning",),
@@ -197,17 +197,17 @@ def build_index(window) -> list[Entry]:
     panel = window.right_panel
     entries = []
     for section in panel.findChildren(CollapsibleSection):
-        if isinstance(section, TabHeader) or section.isHidden() or is_retired(section):
+        if isinstance(section, TabHeader) or section.isHidden():
             continue
         entries.append(make_entry("card", section.title_label.text(), " › ".join(panel.tab_path(section)[-1:]), section))
-    pages = [page for sidebar in panel.findChildren(BaseSidebar) for page in sidebar.slider_pages() if not is_retired(page.slider)]
+    pages = [page for sidebar in panel.findChildren(BaseSidebar) for page in sidebar.slider_pages()]
     for page in pages:
         name = tr("{control} ({page})", control=page.name, page=page.chooser.choice_text(page.index))
         target = (page.chooser, page.index)
         entries.append(make_entry("slider", name, _where(panel, page.slider), page.slider, target, page.value, page.name))
     paged = {page.slider for page in pages}
     for slider in panel.findChildren(CompactSlider):
-        if slider in paged or is_retired(slider) or panel.favourites_sidebar.isAncestorOf(slider) or hidden_by_gating(slider):
+        if slider in paged or panel.favourites_sidebar.isAncestorOf(slider) or hidden_by_gating(slider):
             continue
         entries.append(make_entry("slider", slider.label.text(), _where(panel, slider), slider))
     nudges = {group.inc_action for group in SLIDER_GROUPS} | {group.dec_action for group in SLIDER_GROUPS}
@@ -215,6 +215,10 @@ def build_index(window) -> list[Entry]:
         if action_id in nudges or action_id == "command_palette" or window.shortcut_manager.action_for(action_id) is None:
             continue
         entries.append(make_entry("action", spec.description, display_key(key_for(action_id)), action_id))
+    presets = window.controls_panel.presets_sidebar.preset_list
+    for row in range(presets.count()):
+        name = presets.item(row).text()
+        entries.append(make_entry("preset", name, "Preset", name))
     return entries
 
 

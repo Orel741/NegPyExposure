@@ -263,7 +263,7 @@ CATALOG: list[tuple[str, tuple[SettingRow, ...]]] = [
         _row(mark("Dye Separation Trim"), "exposure", "dye_separation_trim_red", "dye_separation_trim_green", "dye_separation_trim_blue", channels="RGB"),
         _row(mark("Separation Damping"), "exposure", "separation_damping"),
     )),
-    (mark("Color"), (
+    (mark("Filtration"), (
         _row(mark("Cyan"), "exposure", "wb_cyan"),
         _row(mark("Magenta"), "exposure", "wb_magenta"),
         _row(mark("Yellow"), "exposure", "wb_yellow"),
@@ -272,8 +272,8 @@ CATALOG: list[tuple[str, tuple[SettingRow, ...]]] = [
         _row(mark("Cast Removal"), "exposure", "cast_removal_strength", sticky=True),
         _row(mark("Filter"), "exposure", "bw_filter"),
     )),
-    (mark("Detail"), (
-        _row(mark("Saturation"), "lab", "saturation", sticky=True),
+    (mark("Lab"), (
+        _row(mark("Chroma"), "lab", "saturation", sticky=True),
         _row(mark("Skin Protection"), "lab", "skin_protection", sticky=True),
         _row(mark("CLAHE"), "lab", "clahe_strength", sticky=True),
         _row(mark("Sharpening"), "lab", "sharpen", sticky=True),
@@ -311,7 +311,7 @@ CATALOG: list[tuple[str, tuple[SettingRow, ...]]] = [
         _row(mark("Highlight Hue"), "toning", "highlight_tint_hue"),
         _row(mark("Highlight Strength"), "toning", "highlight_tint_strength"),
     )),
-    (mark("Border"), (
+    (mark("Finishing"), (
         _row(mark("Vignette Burn"), "finish", "vignette_stops"),
         _row(mark("Vignette Size"), "finish", "vignette_size"),
         _row(mark("Vignette Roundness"), "finish", "vignette_roundness"),

@@ -546,10 +546,8 @@ class PreferencesDialog(QDialog):
         self.session.set_canvas_bg(index)
         canvas = getattr(self.controller, "canvas", None)
         if canvas is not None:
-            from negpy.desktop.view.canvas.toolbar import PHOTO_BACKDROP_INDEX
-
             _, (r, g, b), _ = _canvas_colors()[index]
-            canvas.set_background_color(r, g, b, backdrop=index == PHOTO_BACKDROP_INDEX)
+            canvas.set_background_color(r, g, b)
 
     def _on_gpu_changed(self, checked: bool) -> None:
         if checked != self.session.state.gpu_enabled:

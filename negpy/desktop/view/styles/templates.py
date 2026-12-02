@@ -11,8 +11,6 @@ from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDialogButtonBox,
-    QGraphicsDropShadowEffect,
-    QFrame,
     QHBoxLayout,
     QLabel,
     QProgressBar,
@@ -22,7 +20,6 @@ from PyQt6.QtWidgets import (
     QStyle,
     QStyleOptionButton,
     QStylePainter,
-    QVBoxLayout,
     QWidget,
 )
 
@@ -74,7 +71,7 @@ SCAN_BUTTON_HEIGHT = 40
 # with the row's own vertical padding.
 HEADER_BUTTON_SIZE = 24
 HEADER_ICON_SIZE = 13
-HEADER_HEIGHT = 32
+HEADER_HEIGHT = 40
 # The section toolbars (Film Strip, Library): one height and one icon size, so the two
 # rows read as one control set.
 TOOLBAR_BUTTON_HEIGHT = 28
@@ -88,8 +85,6 @@ BAR_TRACK_BUTTON_HEIGHT = BAR_BUTTON_HEIGHT - int(2 * BAR_TRACK_PAD)
 # The canvas strip and the controls panel's Find row share one height, so their edges line up.
 TOP_ROW_HEIGHT = BAR_BUTTON_HEIGHT + 2 * THEME.space_sm
 BAR_ICON_SIZE = 18
-# The thin line glyphs of the canvas pill, the title row and the Film Base card (styles/line_icons).
-LINE_ICON_SIZE = 16
 
 _default_btn_height: int | None = None
 
@@ -166,7 +161,7 @@ def pin_button_box(box: QDialogButtonBox) -> None:
 
 
 def _button_icon(icon_name: str, checkable: bool, on_accent: bool = False):
-    color = THEME.text_on_primary if on_accent else THEME.text_primary
+    color = THEME.text_on_accent if on_accent else THEME.text_primary
     if checkable:
         return qta.icon(icon_name, color=THEME.text_hint, color_on=THEME.text_primary, color_disabled=THEME.text_muted)
     return qta.icon(icon_name, color=color, color_disabled=THEME.text_muted)
@@ -251,7 +246,7 @@ def clearable_tool_toggle(icon_name: str, label: str, tooltip: str, clear_toolti
     btn.clear_btn = header_button(qta.icon("fa5s.times", color=THEME.text_primary), clear_tooltip)
     btn.clear_btn.setParent(btn)
     btn.clear_btn.hide()
-    btn.clear_pin = _PinRight(btn.clear_btn, inset)
+    _PinRight(btn.clear_btn, inset)
     return btn
 
 
@@ -321,7 +316,7 @@ def icon_button(icon_name: str, tooltip: str, width: int | None = ICON_BUTTON_WI
     """
     btn = QPushButton()
     btn.setIcon(qta.icon(icon_name, color=THEME.text_primary, color_disabled=THEME.text_muted))
-    btn.setStyleSheet("QPushButton {padding: 0px;}")
+    btn.setStyleSheet("QPushButton {padding: 6px;}")
     if width is not None:
         btn.setFixedWidth(width)
     btn.setFixedHeight(default_button_height())
@@ -519,8 +514,8 @@ def dialog_pane_qss() -> str:
 
 
 def labeled_toggle_qss() -> str:
-    """A labeled toggle or action: no vertical padding, so the QSS min-height alone sets its height."""
-    return f"font-size: {THEME.font_size_small}px; padding: 0px 8px;"
+    """Segmented/selector toggle. Vertical padding matches default_button_height()'s reference, or descenders clip."""
+    return f"font-size: {THEME.font_size_base}px; padding: 6px 8px;"
 
 
 class EditedDot(QLabel):
@@ -642,9 +637,11 @@ def header_row(header: QLabel, *buttons: QWidget) -> QHBoxLayout:
     """A section_subheader with icon buttons at its right end, for tools and actions that
     act on the whole subsection. The header's top margin moves to the row, so the icons
     center on the text rather than on the margin."""
-    header.setContentsMargins(0, 0, 0, 0)
+    # 1px, not 0: any nonzero QSS margin also indents the label text, and this keeps it
+    # in line with every other subheader.
+    header.setStyleSheet(header.styleSheet().replace(f"margin-top: {THEME.space_xl}px;", "margin-top: 1px;"))
     row = QHBoxLayout()
-    row.setContentsMargins(0, THEME.space_xl, 0, 0)
+    row.setContentsMargins(0, THEME.space_xl - 1, 0, 0)
     row.addWidget(header, 1)
     for btn in buttons:
         row.addWidget(btn)
@@ -666,37 +663,23 @@ def header_actions(header: QLabel, *buttons: QPushButton) -> QHBoxLayout:
     return row
 
 
-_MINOR_WORDS = {"a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or", "the", "to"}
-
-
-def caption_case(text: str) -> str:
-    """Title Case for a caption written in capitals; any other text unchanged."""
-    if not text.isupper():
-        return text
-    words = text.title().split(" ")
-    return " ".join(w.lower() if k and w.lower() in _MINOR_WORDS else w for k, w in enumerate(words))
-
-
-class _CaptionLabel(QLabel):
-    def setText(self, text: str) -> None:  # noqa: N802
-        super().setText(caption_case(text))
-
-
 def section_subheader(text: str) -> QLabel:
-    """A group's caption in a card, in the look of the card's own caption; wraps in a panel too narrow for it.
+    """All-caps label for section grouping in sidebars; wraps in a panel too narrow for it.
     FoldButton draws a folding sub-header in the same size and color."""
-    lbl = _CaptionLabel()
-    lbl.setText(tr(text))
+    lbl = QLabel(tr(text).upper())
     lbl.setWordWrap(True)
-    lbl.setStyleSheet(f"font-size: {THEME.font_size_caption}px; color: {THEME.text_caption}; font-weight: {THEME.weight_medium};")
-    # A contents margin, not a QSS one: a QSS margin also indents the text.
-    lbl.setContentsMargins(0, THEME.space_xl, 0, 0)
+    lbl.setStyleSheet(
+        f"font-size: {THEME.font_size_base}px; "
+        f"color: {THEME.text_secondary}; "
+        f"font-weight: {THEME.weight_semibold}; "
+        f"margin-top: {THEME.space_xl}px;"
+    )
     return lbl
 
 
 def field_label_qss() -> str:
     """Style for labels sitting next to a combo/entry field (muted, semibold)."""
-    return f"font-size: {THEME.font_size_small}px; color: {THEME.text_secondary}; font-weight: {THEME.weight_regular};"
+    return f"font-size: {THEME.font_size_base}px; color: {THEME.text_secondary}; font-weight: {THEME.weight_semibold};"
 
 
 class FieldLabel(QLabel):
@@ -728,17 +711,17 @@ def field_row(label: str, field: QWidget, *trailing: QWidget) -> QHBoxLayout:
 def tool_toggle_qss(icon_only: bool = False, align_left: bool = False) -> str:
     """Icon-only padding; the checked look is the app-wide rule in modern_dark.qss."""
     if icon_only:
-        return "QPushButton {padding: 0px;}"
+        return "QPushButton {padding: 6px;}"
     return f"QPushButton {{text-align: left; padding-left: {THEME.space_xl}px;}}" if align_left else ""
 
 
 def slider_label_qss(color: str) -> str:
-    return f"font-size: {THEME.font_size_small}px; color: {color};"
+    return f"font-size: {THEME.font_size_base}px; color: {color};"
 
 
 def slider_value_qss() -> str:
     return (
-        f"QDoubleSpinBox {{font-size: {THEME.font_size_small}px; color: {THEME.text_hint}; background: transparent;"
+        f"QDoubleSpinBox {{font-size: {THEME.font_size_base}px; color: {THEME.text_primary}; background: transparent;"
         " border: none; border-bottom: 1px solid transparent; padding: 0px;}"
         f"QDoubleSpinBox:hover {{border-bottom: 1px solid {THEME.border_hover};}}"
         f"QDoubleSpinBox:focus {{border-bottom: 1px solid {THEME.border_focus};}}"
@@ -749,31 +732,3 @@ def slider_value_qss() -> str:
 def slider_handle_qss(color: str) -> str:
     """Recolors the handle only; geometry cascades from the app-wide QSlider style."""
     return f"QSlider::handle:horizontal {{background: {color};}}"
-
-
-# Every column of the main window ends in a bar of this height: Import and Export, the Film Strip, Copy to Reset.
-BOTTOM_BAR_HEIGHT = 96
-# The buttons on those bars.
-BOTTOM_BAR_BUTTON_HEIGHT = 44
-
-
-def glass_card(*items: QWidget, stretch: int = -1, margins: int = THEME.space_xl, spacing: int = THEME.space_xl) -> QFrame:
-    """A floating rounded card of the main window, glass over the photo's colors behind it.
-    The item at index *stretch* takes the spare height."""
-    card = QFrame()
-    card.setObjectName("glass_card")
-    layout = QVBoxLayout(card)
-    layout.setContentsMargins(margins, margins, margins, margins)
-    layout.setSpacing(spacing)
-    for k, item in enumerate(items):
-        layout.addWidget(item, 1 if k == stretch else 0)
-    return card
-
-
-def glow(widget: QWidget) -> None:
-    """A soft orange glow under the window's one main action (Export)."""
-    effect = QGraphicsDropShadowEffect(widget)
-    effect.setBlurRadius(24)
-    effect.setOffset(0, 4)
-    effect.setColor(with_alpha(THEME.bg_primary, 90))
-    widget.setGraphicsEffect(effect)

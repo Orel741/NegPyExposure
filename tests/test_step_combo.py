@@ -5,12 +5,8 @@ import pytest
 from negpy.desktop.view.widgets.step_combo import StepCombo
 
 
-class _Stepper(StepCombo):
-    _STEP_ARROWS = True
-
-
 def _combo(*labels: str) -> StepCombo:
-    combo = _Stepper()
+    combo = StepCombo()
     combo.addItems(labels)
     combo.resize(240, combo.height())
     return combo
@@ -43,7 +39,7 @@ def test_the_arrows_step_to_the_neighbor_choice_and_emit_like_a_pick(qapp):
 
 
 def test_the_arrows_skip_headers_separators_and_grayed_choices(qapp):
-    combo = _Stepper()
+    combo = StepCombo()
     combo.resize(240, combo.height())
     combo.addItem("Digital (Adobe RGB)")
     combo.insertSeparator(1)
@@ -60,7 +56,7 @@ def test_the_arrows_skip_headers_separators_and_grayed_choices(qapp):
 
 
 def test_the_arrows_wrap_past_the_ends(qapp):
-    combo = _Stepper()
+    combo = StepCombo()
     combo.resize(240, combo.height())
     combo.add_header("Ratio")
     combo.addItems(["Free", "1:1", "3:2"])
@@ -120,33 +116,38 @@ def test_export_ratio_arrows_keep_stored_values_in_translated_ui(qapp, locale: s
         combo = form.ratio_combo
         assert form.values()["paper_aspect_ratio"] == "Original"
 
-        combo._step(1)
+        _click(combo, "next")
         assert combo.currentText() != "Free"
         assert form.values()["paper_aspect_ratio"] == "Free"
 
-        combo._step(1)
+        _click(combo, "next")
         assert form.values()["paper_aspect_ratio"] == "1:1"
 
-        combo._step(-1)
-        combo._step(-1)
+        _click(combo, "prev")
+        _click(combo, "prev")
         assert combo.currentText() != "Original"
         assert form.values()["paper_aspect_ratio"] == "Original"
     finally:
         i18n.configure(previous)
 
 
-def test_a_dropdown_is_one_well_with_no_step_arrows(qapp):
-    """Every dropdown but a camera setting stepper: the whole face opens the list."""
-    combo = StepCombo.of(["A", "B", "C"], "Letters")
-    combo.resize(240, combo.height())
-    combo.show()
-    cells = combo._cells()
-    assert cells["prev"].isEmpty() and cells["next"].isEmpty()
-    assert cells["face"] == combo.rect().toRectF()
+def test_the_face_sits_on_the_track_surface_with_short_dividers(qapp):
+    """The dropdown takes a segmented control's look: bg_input inside a border_primary edge."""
+    from PyQt6.QtGui import QColor
 
-    _click(combo, "next")
-    assert combo.view().isVisible() and combo.currentIndex() == 0
-    combo.hidePopup()
+    from negpy.desktop.view.styles.theme import THEME
+
+    combo = _combo("A", "B", "C")
+    combo.setCurrentIndex(1)
+    image = combo.grab().toImage()
+    cells = combo._cells()
+    x, h = int(cells["prev"].right()), combo.height()
+    track = QColor(THEME.bg_input)
+
+    assert image.pixelColor(int(cells["prev"].center().x()), 3) == track
+    assert image.pixelColor(x, 3) == track and image.pixelColor(x - 1, 3) == track, "the divider stops short of the edge"
+    assert track not in (image.pixelColor(x, h // 2), image.pixelColor(x - 1, h // 2)), "the divider shows at mid height"
+    assert image.pixelColor(int(cells["prev"].center().x()), 0) == QColor(THEME.border_primary)
 
 
 def test_a_setting_stepper_stops_at_the_ends_and_opens_no_list(qapp):
@@ -171,7 +172,7 @@ def test_a_setting_stepper_stops_at_the_ends_and_opens_no_list(qapp):
 
 
 def test_set_choices_replaces_the_list_quietly_and_a_grayed_choice_is_stepped_past(qapp):
-    combo = _Stepper.of(["8-bit"], "Bit depth")
+    combo = StepCombo.of(["8-bit"], "Bit depth")
     combo.resize(240, combo.height())
     changed, activated = _record(combo)
     combo.set_choices(["150", "300", "600"], [150, 300, 600])
