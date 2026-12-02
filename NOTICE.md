@@ -91,9 +91,3 @@ detector and descriptor (sift.dispatch.cpp, sift.simd.hpp), its RANSAC
 similarity estimate and Levenberg-Marquardt refinement (ptsetreg.cpp,
 levmarq.cpp). OpenCV, Apache License 2.0. SIFT is by David G. Lowe; its patent
 expired in March 2020.
-
-The Open Sans typeface in media/fonts/ (OpenSans-Light, OpenSans-Regular, OpenSans-Medium
-and OpenSans-SemiBold), Copyright 2020 The Open Sans Project Authors, is licensed under the
-SIL Open Font License 1.1 (media/fonts/OpenSans-LICENSE.txt). OpenSans-Medium is an instance
-of the variable font at weight 500.
-https://github.com/googlefonts/opensans

@@ -15,7 +15,7 @@ def make_split_button(text: str, icon_name: str, menu: QMenu, *, primary: bool =
     row.setContentsMargins(0, 0, 0, 0)
     row.setSpacing(0)
 
-    icon_color = THEME.text_on_primary if primary else THEME.text_primary
+    icon_color = THEME.text_on_accent if primary else THEME.text_primary
     main_btn = QPushButton(icon_text(text))
     main_btn.setObjectName("split_main_btn")
     main_btn.setIcon(qta.icon(icon_name, color=icon_color))

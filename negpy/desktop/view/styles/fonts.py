@@ -10,20 +10,8 @@ from functools import lru_cache
 
 from PyQt6.QtGui import QFontDatabase
 
-UI_STACK = ("Open Sans", "Segoe UI", "Roboto", "Arial")
+UI_STACK = ("Inter", "Segoe UI", "Roboto", "Arial")
 MONO_STACK = ("Consolas", "SF Mono", "Menlo", "DejaVu Sans Mono", "Courier New")
-
-
-def register_bundled_fonts() -> None:
-    """Add the shipped Open Sans faces, so the UI font is the same on every OS. Call before the stylesheet loads."""
-    import glob
-    import os
-
-    from negpy.kernel.system.paths import get_resource_path
-
-    for path in sorted(glob.glob(os.path.join(get_resource_path("media/fonts"), "*.ttf"))):
-        QFontDatabase.addApplicationFont(path)
-    _resolve.cache_clear()
 
 
 @lru_cache(maxsize=None)

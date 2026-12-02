@@ -7,7 +7,7 @@ from negpy.desktop.session import ToolMode
 from negpy.desktop.view.sidebar.base import BaseSidebar
 from negpy.desktop.view.styles.templates import header_row, section_subheader
 from negpy.desktop.view.styles.theme import THEME
-from negpy.desktop.view.widgets.retired import retire
+from negpy.desktop.view.widgets.fold import rail_fold
 from negpy.desktop.view.widgets.sliders import CompactSlider
 from negpy.features.geometry.models import FINE_ROTATION_LIMIT
 
@@ -61,9 +61,9 @@ class GeometrySidebar(BaseSidebar):
         self.keystone_lines_btn = self._tool_toggle("", tr("Draw Lines"), tr("Tilt and swing with reference lines"))
         self.keystone_lines_btn.setIcon(_keystone_reference_icon())
         tool_row = QHBoxLayout()
-        tool_row.addWidget(self.straighten_btn, 1)
+        for btn in (self.straighten_btn, self.auto_skew_btn, self.keystone_lines_btn):
+            tool_row.addWidget(btn, 1)
         self.layout.addLayout(tool_row)
-        retire(self, self.auto_skew_btn, self.keystone_lines_btn)
 
         # The slider shows the photographer's convention, where positive is clockwise on screen.
         # Internally geometry.fine_rotation keeps the cv2/warp convention, where positive is
@@ -80,7 +80,7 @@ class GeometrySidebar(BaseSidebar):
         )
         self.converge_h_slider = CompactSlider(tr("Swing"), -15.0, 15.0, conf.converge_h, step=0.1, unit="%")
         self.converge_h_slider.setToolTip(tr("Swing: straighten a wall that narrows to one side, where positive stretches the left side."))
-        retire(self, self.converge_v_slider, self.converge_h_slider)
+        self.layout.addWidget(rail_fold("geometry_easel", self.fine_rot_slider, self.converge_v_slider, self.converge_h_slider))
 
         self.crop_to_valid_btn = self._small_toggle(
             "fa5s.crop",

@@ -52,8 +52,6 @@ class SettingStepper(StepCombo):
     fill the screen. The arrows stop at the ends, so a step never wraps from the slowest
     shutter to the fastest. `shutter=True` shows each label as a camera shows it ('1/30')."""
 
-    _STEP_ARROWS = True
-
     def __init__(self, parent=None, *, shutter: bool = False) -> None:
         super().__init__(parent)
         self.setPlaceholderText(tr("—"))

@@ -14,7 +14,7 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtGui import QIcon
 from PyQt6.QtCore import Qt, pyqtSignal
-from negpy.desktop.view.styles.templates import FIELD_LABEL_WIDTH, HEADER_BUTTON_SIZE, HEADER_HEIGHT, header_button, tool_toggle
+from negpy.desktop.view.styles.templates import FIELD_LABEL_WIDTH, HEADER_HEIGHT, header_button, tool_toggle
 from negpy.desktop.view.styles.theme import THEME
 from negpy.desktop.view.widgets.fold import Fold
 from negpy.desktop.view.widgets.sliders import align_slider_columns
@@ -44,10 +44,6 @@ def roll_revert_icon(color: str, cutout: str = THEME.bg_header) -> QIcon:
 
 def _header_icon(name: str) -> QIcon:
     return qta.icon(name, color=THEME.text_hint, color_on=THEME.text_primary, color_disabled=THEME.text_muted)
-
-
-# A bare card's caption row: tall enough for a header pill or button beside the caption.
-BARE_HEADER_HEIGHT = HEADER_BUTTON_SIZE + 2
 
 
 class CollapsibleSection(QWidget):
@@ -96,8 +92,8 @@ class CollapsibleSection(QWidget):
         self.toggle_button.setProperty("overlay", "true" if background_widget else "false")
 
         btn_layout = QHBoxLayout(self.toggle_button)
-        btn_layout.setContentsMargins(THEME.space_sm, THEME.space_sm, THEME.space_sm, THEME.space_sm)
-        btn_layout.setSpacing(THEME.space_lg)
+        btn_layout.setContentsMargins(THEME.space_xl, THEME.space_lg, THEME.space_xl, THEME.space_lg)
+        btn_layout.setSpacing(10)
         # Kept typed: toggle_button.layout() widens to QLayout | None.
         self._header_row = btn_layout
 
@@ -111,23 +107,20 @@ class CollapsibleSection(QWidget):
             self.select_box.clicked.connect(self._on_select_clicked)
             btn_layout.addWidget(self.select_box)
 
-        # A card's title stands alone, so the icon is kept only for a header without a title row.
         self.icon_label: Optional[QLabel] = None
-        if icon and not title:
+        if icon:
             self.icon_label = QLabel()
             self.icon_label.setPixmap(icon.pixmap(14, 14))
             btn_layout.addWidget(self.icon_label)
 
         self.title_label = QLabel(self._title_text)
-        # Styled by QLabel#section_title in modern_dark.qss: a caption inside a main window card.
-        self.title_label.setObjectName("section_title")
+        self.title_label.setStyleSheet(
+            f"font-weight: {THEME.weight_semibold}; font-size: {THEME.font_size_header}px; letter-spacing: 0.01em; background: transparent;"
+        )
         btn_layout.addWidget(self.title_label)
 
         btn_layout.addStretch()
 
-        # Shown only on hover in a bare card (set_bare).
-        self._bare = False
-        self._hover_buttons: list[QPushButton] = []
         self.info_btn: Optional[QPushButton] = None
         if info:
             # Nested in the header button, like reset_btn: it eats its own clicks, so opening the help
@@ -135,7 +128,6 @@ class CollapsibleSection(QWidget):
             self.info_btn = header_button(_header_icon("fa5s.info-circle"), tr("Open the {title} guide", title=title))
             self.info_btn.clicked.connect(self.info_requested)
             btn_layout.addWidget(self.info_btn)
-            self._hover_buttons.append(self.info_btn)
 
         self.reset_btn = header_button(_header_icon("fa5s.undo"), tr("Reset {title} to defaults", title=title))
         self.reset_btn.setVisible(False)
@@ -175,16 +167,15 @@ class CollapsibleSection(QWidget):
             stacked.addWidget(self.toggle_button)
             # StackAll raises the current widget, which starts as the first one added.
             stacked.setCurrentWidget(self.toggle_button)
-            self._header_widget: QWidget = header_container
+            self.main_layout.addWidget(header_container)
         else:
-            self._header_widget = self.toggle_button
-        self.main_layout.addWidget(self._header_widget)
+            self.main_layout.addWidget(self.toggle_button)
 
         self.content_area = QFrame(self)
         self.content_area.setObjectName("collapsible_content")
         self.content_layout = QVBoxLayout(self.content_area)
-        self.content_layout.setContentsMargins(THEME.space_sm, THEME.space_xs, THEME.space_sm, THEME.space_lg)  # same inset as header
-        self.content_layout.setSpacing(THEME.space_md)
+        self.content_layout.setContentsMargins(THEME.space_xl, THEME.space_sm, THEME.space_xl, THEME.space_lg)  # same inset as header
+        self.content_layout.setSpacing(THEME.space_sm)
         self.content_area.setVisible(expanded)
 
         self.main_layout.addWidget(self.content_area)
@@ -256,43 +247,6 @@ class CollapsibleSection(QWidget):
         if self.collapsible:
             self.toggle_button.setChecked(expanded)
 
-    def set_bare(self, header: bool = True, gap: int = THEME.space_lg) -> None:
-        """A card that always stays open, with a plain caption: the guide and Apply to Frames
-        buttons show only while the pointer is over the card. header=False hides the header.
-        The caption sits on the content's left edge, centered in a row of BARE_HEADER_HEIGHT, and
-        `gap` separates that row from the content."""
-        self._header_row.setContentsMargins(0, 0, 0, 0)
-        self.toggle_button.setFixedHeight(BARE_HEADER_HEIGHT)
-        self._header_widget.setFixedHeight(BARE_HEADER_HEIGHT)
-        self.content_layout.setContentsMargins(0, gap if header else 0, 0, 0)
-        self.set_expanded(True)
-        self.collapsible = False
-        self.toggle_button.setCheckable(False)
-        self.toggle_button.setCursor(Qt.CursorShape.ArrowCursor)
-        if self.chevron_label is not None:
-            self.chevron_label.setVisible(False)
-        self._header_widget.setVisible(header)
-        self._bare = True
-        self._set_hover_buttons(False)
-
-    def _set_hover_buttons(self, shown: bool) -> None:
-        for btn in self._hover_buttons:
-            btn.setVisible(shown)
-
-    def enterEvent(self, event) -> None:  # noqa: N802
-        if self._bare:
-            self._set_hover_buttons(True)
-        super().enterEvent(event)
-
-    def leaveEvent(self, event) -> None:  # noqa: N802
-        if self._bare:
-            self._set_hover_buttons(False)
-        super().leaveEvent(event)
-
-    def add_header_widget(self, widget: QWidget) -> None:
-        """A control on the header row, right after the caption's stretch."""
-        self._header_row.insertWidget(self._header_row.indexOf(self.title_label) + 2, widget)
-
     def add_header_toggle(self, icon_name: str, tooltip: str) -> QPushButton:
         btn = header_button(_header_icon(icon_name), tooltip)
         btn.setCheckable(True)
@@ -303,8 +257,6 @@ class CollapsibleSection(QWidget):
         """A one-shot action in the header, the twin of add_header_toggle."""
         btn = header_button(_header_icon(icon_name), tooltip)
         self._header_row.insertWidget(self._header_row.count() - 1, btn)
-        self._hover_buttons.append(btn)
-        btn.setVisible(not self._bare)
         return btn
 
     def set_scope_buttons(

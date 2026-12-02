@@ -36,6 +36,8 @@ def test_a_chart_on_the_plate_paints_no_ground(qapp) -> None:
     stack = _stack()
     chart = stack.widget(0)
     chart.resize(120, 80)
+    ground = chart.grab().toImage().pixelColor(60, 40).name()
+    assert ground.upper() == THEME.bg_input.upper()
 
     plate.hold(stack)
     assert chart.property(ON_PLATE)
@@ -81,6 +83,19 @@ def _panel(saved: dict):
     controller.state = AppState()
     controller.session.repo.get_global_setting.side_effect = lambda key, default=None: saved.get(key, default)
     return RightPanel(controller)
+
+
+def test_the_overlay_is_wanted_only_while_the_card_is_out_of_view(qapp) -> None:
+    panel = _panel({"right_panel_group": "frame"})
+    panel.analysis_section.set_expanded(True)
+    assert not panel.analysis_overlay_wanted()
+    panel.analysis_overlay_btn.setChecked(True)
+    assert not panel.analysis_overlay_wanted()
+    panel.analysis_section.set_expanded(False)
+    assert panel.analysis_overlay_wanted()
+    panel.analysis_section.set_expanded(True)
+    panel._switch_group(panel._group_keys.index("library"))
+    assert panel.analysis_overlay_wanted()
 
 
 def test_the_panel_cycles_through_every_chart(qapp) -> None:

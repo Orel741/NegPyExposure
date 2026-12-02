@@ -9,7 +9,7 @@ from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter
 from PyQt6.QtWidgets import QAbstractButton, QHBoxLayout, QLayout, QVBoxLayout, QWidget
 import qtawesome as qta
 
-from negpy.desktop.view.styles.templates import EditedDot, FieldLabel, caption_case, wrap_tooltip
+from negpy.desktop.view.styles.templates import EditedDot, FieldLabel, wrap_tooltip
 from negpy.desktop.view.styles.theme import THEME
 from negpy.desktop.view.widgets.sliders import CompactSlider, SliderGroup
 
@@ -27,14 +27,14 @@ class FoldButton(QAbstractButton):
     def __init__(self, text: str = "", parent=None) -> None:
         super().__init__(parent)
         self.setCheckable(True)
-        self.setText(caption_case(text))
+        self.setText(text.upper())
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self._marked = False
         self._warning = False
         self._font = QFont(self.font())
-        self._font.setPixelSize(THEME.font_size_caption)
-        self._font.setWeight(QFont.Weight(THEME.weight_medium))
+        self._font.setPixelSize(THEME.font_size_base)
+        self._font.setWeight(QFont.Weight(THEME.weight_semibold))
         if not text:
             self.setFixedWidth(self.GUTTER)
 
@@ -66,7 +66,7 @@ class FoldButton(QAbstractButton):
     def paintEvent(self, event) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        color = THEME.text_primary if self.underMouse() else (THEME.text_caption if self.text() else THEME.text_hint)
+        color = THEME.text_primary if self.underMouse() else THEME.text_secondary if self.text() else THEME.text_hint
         icon = qta.icon("fa5s.chevron-down" if self.isChecked() else "fa5s.chevron-right", color=color)
         top = (self.height() - _CHEVRON) // 2
         p.drawPixmap(0, top, icon.pixmap(_CHEVRON, _CHEVRON))
@@ -184,8 +184,7 @@ class Fold(QWidget):
 
 def _gutter_button(parent: CompactSlider | QHBoxLayout) -> FoldButton:
     button = FoldButton()
-    # A slider's chevron opens its label row, over the track.
-    row = parent.head if isinstance(parent, CompactSlider) else parent
+    row = QWidget.layout(parent) if isinstance(parent, CompactSlider) else parent
     anchor = parent if isinstance(parent, CompactSlider) else parent.itemAt(0).widget()
     # An unparented row has no spacing yet; the style's default is space_md.
     if row.spacing() < 0:

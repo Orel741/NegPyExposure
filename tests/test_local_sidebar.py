@@ -268,7 +268,7 @@ def test_a_limited_mask_among_four_stays_editable(qapp):
 def test_the_masks_header_counts_the_frames_masks(qapp):
     _, sidebar = _sidebar(LocalMask(vertices=SQUARE, stops=1.0), LocalMask(vertices=SQUARE, stops=-0.5))
     sidebar.sync_ui()
-    assert sidebar.masks_header.text() == "Masks · 2"
+    assert sidebar.masks_header.text() == "MASKS · 2"
 
 
 def _set_mode(controller, mode: ProcessMode) -> None:

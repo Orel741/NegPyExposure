@@ -28,7 +28,6 @@ from PyQt6.QtGui import (
     QAction,
     QActionGroup,
     QColor,
-    QFont,
     QIcon,
     QImage,
     QKeySequence,
@@ -876,40 +875,6 @@ class _FilmDelegate(_ThumbnailDelegate):
         super().paint(painter, framed, index)
 
 
-class _StripDelegate(_FilmDelegate):
-    """The Film Strip's frames: rounded pictures apart from each other, each named at its lower left."""
-
-    _RADIUS = 8
-    _IDLE_OPACITY = 0.55
-    # The space between two frames, split between their cells: the mockup's.
-    GAP = THEME.space_lg + 2
-
-    def _window(self, cell: QRect) -> QRect:
-        b, gap = self._BORDER, self.GAP
-        return self.band(cell).adjusted(gap // 2, b, -(gap - gap // 2), -b)
-
-    def paint(self, painter: QPainter, option: QStyleOptionViewItem, index: QModelIndex) -> None:
-        framed = QStyleOptionViewItem(option)
-        framed.rect = self._window(option.rect)
-        _ThumbnailDelegate.paint(self, painter, framed, index)
-        name = os.path.splitext((index.data(Qt.ItemDataRole.UserRole) or {}).get("name", ""))[0]
-        if not name:
-            return
-        picture = self.picture_rect(option.rect, index)
-        painter.save()
-        font = QFont(option.font)
-        font.setPixelSize(THEME.font_size_micro + 1)
-        painter.setFont(font)
-        text = picture.adjusted(THEME.space_md, 0, -THEME.space_md, -THEME.space_sm)
-        name = painter.fontMetrics().elidedText(name, Qt.TextElideMode.ElideRight, text.width())
-        align = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignBottom
-        painter.setPen(with_alpha(THEME.mark_shadow, 200))
-        painter.drawText(text.translated(0, 1), align, name)
-        painter.setPen(QColor(THEME.mark_photo))
-        painter.drawText(text, align, name)
-        painter.restore()
-
-
 class _LightTableDelegate(_FilmDelegate):
     """The Light Table shows every picture at full strength; only a rejected frame dims."""
 
@@ -1417,7 +1382,7 @@ class _FilmStripView(_FilmGridView):
 
     # The space above and below the film lies inside the cells, as the Light Table's row gap does,
     # so a scene's name chip on the film's top edge fits.
-    STRIP_GAP = 2 * THEME.space_md
+    STRIP_GAP = 2 * THEME.space_xl
     DRAG_SELECTS = True
 
     def __init__(self, parent=None) -> None:
@@ -1427,40 +1392,21 @@ class _FilmStripView(_FilmGridView):
         self.setFlow(QListView.Flow.LeftToRight)
         self.setWrapping(False)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        # Off, so the viewport height that sizes the frames never changes as the row grows; the wheel scrolls it.
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        # Always on, so the viewport height that sizes the frames never changes as the row grows.
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
         self.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self._wheel_axis: Optional[str] = None
 
     def _table_qss(self, color: str) -> str:
-        # The strip lies on its glass card, not on the canvas color.
         return (
-            super()._table_qss("transparent")
-            + f"QScrollBar:horizontal {{ background: transparent; height: {THEME.space_xs}px; }}"
-            + f"QScrollBar::handle:horizontal {{ background: {THEME.glass_edge}; border-radius: 1px; min-width: 24px; }}"
+            super()._table_qss(color)
+            + f"QScrollBar:horizontal {{ background: {color}; }}"
             + "QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal { background: none; }"
         )
 
     def slim_cell(self, index: QModelIndex) -> QSize:
         height, border = self.viewport().height(), _FilmDelegate._BORDER
-        return QSize(round((height - self.STRIP_GAP - 2 * border) * self._layout_aspect(index)) + _StripDelegate.GAP, height)
-
-    def _paint_marks(self, painter: QPainter, delegate: _FilmDelegate, area: QRect) -> None:
-        """A thin outline just outside each selected frame, the lighter orange on the open frame."""
-        model, selection = self.model(), self.selectionModel()
-        rows = {index.row() for index in selection.selectedIndexes()} if selection is not None else set()
-        offset = THEME.space_sm - 1
-        for row in sorted(rows):
-            index = model.index(row, 0)
-            cell = self.visualRect(index)
-            if not cell.intersects(area):
-                continue
-            active = delegate.is_active(index.data(Qt.ItemDataRole.UserRole) or {})
-            picture = QRectF(delegate.picture_rect(cell, index)).adjusted(-offset, -offset, offset, offset)
-            painter.setPen(QPen(QColor(THEME.border_checked_hover if active else THEME.border_checked), 2))
-            radius = _StripDelegate._RADIUS + offset
-            painter.drawRoundedRect(picture, radius, radius)
-        painter.setPen(Qt.PenStyle.NoPen)
+        return QSize(round((height - self.STRIP_GAP - 2 * border) * self._layout_aspect(index)) + border, height)
 
     def cell_for_width(self, vw: int) -> int:
         return max(1, int((self.viewport().height() - self.STRIP_GAP - 1) / self._aspect))
@@ -1514,7 +1460,6 @@ class FileBrowser(QWidget):
     file_selected = pyqtSignal(str)
     library_requested = pyqtSignal(bool)  # reveal the library (arg: import a first roll if unset)
     light_table_opened = pyqtSignal()
-    sheet_filter_changed = pyqtSignal(str)
 
     def __init__(self, controller: AppController):
         super().__init__()
@@ -1682,7 +1627,7 @@ class FileBrowser(QWidget):
         self.roll_title.setVisible(False)
 
         self.list_view = _FilmStripView()
-        self._thumbnail_delegate = _StripDelegate(self.list_view, state=self.session.state)
+        self._thumbnail_delegate = _FilmDelegate(self.list_view, state=self.session.state)
         self._make_grid(self.list_view, self._thumbnail_delegate)
         # The Light Table; MainWindow lays it out in the canvas's place.
         self.light_table_view = _FilmGridView(
@@ -2187,9 +2132,6 @@ class FileBrowser(QWidget):
         self.act_sort_scene.setChecked(order == "scene")
         self.act_sort_frame.setChecked(order == "frame")
 
-    def apply_sheet_filter(self, mode: str) -> None:
-        self._apply_sheet_filter(mode)
-
     def _apply_sheet_filter(self, mode: str, save: bool = True) -> None:
         model = self.session.asset_model
         model.set_sheet_filter(mode)
@@ -2206,7 +2148,6 @@ class FileBrowser(QWidget):
             self.session.repo.save_global_setting("sheet_filter", mode)
         self._prune_selection_to_visible()
         self.sync_ui()
-        self.sheet_filter_changed.emit(mode)
 
     def _active_frame_filters(self) -> list:
         """Names of the filters currently hiding frames, in the order they are applied."""
@@ -2220,8 +2161,6 @@ class FileBrowser(QWidget):
             names.append(tr("Hide Rejected"))
         elif model.sheet_filter == "unmarked":
             names.append(tr("Unmarked Only"))
-        elif model.sheet_filter == "rejected":
-            names.append(tr("Reject"))
         return names
 
     def _on_thumbnail_refresh_progress(self, text: str) -> None:
@@ -2366,9 +2305,6 @@ class FileBrowser(QWidget):
     def _on_reset_half_frame_split(self, base_hash: str) -> None:
         self.controller.clear_half_frame_override(base_hash)
         self.controller.reload_after_half_frame_change()
-
-    def hot_folder_path(self) -> str:
-        return self._hot_folder_path()
 
     def _hot_folder_path(self) -> str:
         """The folder the Hot Folder watches: the newest loaded frame's."""

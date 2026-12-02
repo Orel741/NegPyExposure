@@ -159,11 +159,16 @@ Actions with no default key are not listed; every one of them can still be bound
 ## Tabs
 | Key | Action |
 |-----|--------|
-| `Ctrl + 1` | Adjust tab |
-| `Ctrl + 2` | Crop tab |
-| `Ctrl + 3` | Retouch tab |
-| `Ctrl + 4` | History tab |
-| `Ctrl + 5` | Open the Export window |
+| `Ctrl + 1` | Roll tab |
+| `Ctrl + 2` | Geometry tab |
+| `Ctrl + 3` | Exposure tab |
+| `Ctrl + 4` | Look tab |
+| `Ctrl + 5` | Finish tab |
+| `Ctrl + 6` | History tab |
+| `Ctrl + 7` | Export tab |
+| `Ctrl + 8` | Metadata tab |
+| `Ctrl + 9` | Scan tab |
+| `Ctrl + 0` | Favorites tab |
 
 ## Camera Live View
 | Key | Action |

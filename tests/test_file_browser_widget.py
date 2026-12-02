@@ -663,13 +663,20 @@ def test_the_film_strip_is_one_row_as_tall_as_the_strip_scrolling_sideways(brows
     assert 0 <= view.viewport().height() - cell.height() <= 2
 
 
-def test_the_film_strip_lies_on_its_glass_card(browser, qapp):
-    browser.session.set_canvas_bg(2)
+def test_the_film_strip_lies_on_the_canvas_background(browser, qapp):
+    from negpy.desktop.view.sidebar.files import table_color
 
-    assert "background-color: transparent" in browser.list_view.styleSheet()
+    view = browser.list_view
+    browser.resize(900, 300)
+    browser.show()
+    browser.sync_ui()
+    qapp.processEvents()
+
+    image = view.grab().toImage()
+    assert image.pixelColor(view.width() // 2, 1) == QColor(table_color(browser.session.state.canvas_bg_index))
 
 
-def test_the_table_bar_sits_on_the_edge_and_the_film_fills_the_strip(browser, qapp):
+def test_the_scroll_bars_sit_on_the_edge_and_the_film_runs_off_the_other_edges(browser, qapp):
     browser.resize(300, 260)
     browser.show()
     table = browser.light_table_view
@@ -677,10 +684,11 @@ def test_the_table_bar_sits_on_the_edge_and_the_film_fills_the_strip(browser, qa
     table.show()
     qapp.processEvents()
 
-    strip = browser.list_view
+    strip, strip_bar = browser.list_view, browser.list_view.horizontalScrollBar()
     strip_vp = strip.viewport().geometry()
-    assert not strip.horizontalScrollBar().isVisible()
-    assert (strip_vp.left(), strip_vp.top(), strip_vp.right(), strip_vp.bottom()) == (0, 0, strip.width() - 1, strip.height() - 1)
+    assert strip_bar.mapTo(strip, strip_bar.rect().bottomLeft()).y() == strip.height() - 1
+    assert strip_bar.mapTo(strip, strip_bar.rect().topLeft()).y() == strip_vp.bottom() + 1
+    assert (strip_vp.left(), strip_vp.top(), strip_vp.right()) == (0, 0, strip.width() - 1)
 
     table_bar = table.verticalScrollBar()
     table_vp = table.viewport().geometry()

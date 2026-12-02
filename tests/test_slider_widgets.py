@@ -148,14 +148,18 @@ def test_kelvin_slider_mired_travel(qapp):
     s.timer.stop()
 
 
-def test_kelvin_slider_track_runs_from_cool_to_warm(qapp):
-    from PyQt6.QtGui import QColor
+def test_kelvin_slider_handle_tracks_temperature(qapp):
+    from negpy.desktop.view.widgets.sliders import _kelvin_handle_color
+
+    warm, cool = _kelvin_handle_color(3000.0), _kelvin_handle_color(12000.0)
+    assert warm.red() > warm.blue()
+    assert cool.blue() > cool.red()
 
     s = KelvinSlider("Temperature")
-    cool, _neutral, warm = (QColor(c) for c in s.slider._track_gradient)
-    # Warm (low K) sits on the right of the mired-linear track.
-    assert cool.blue() > cool.red()
-    assert warm.red() > warm.blue()
+    s.setValue(3000)
+    warm_qss = s.slider.styleSheet()
+    s.setValue(12000)
+    assert s.slider.styleSheet() != warm_qss
     s.timer.stop()
 
 
@@ -177,15 +181,17 @@ def test_compact_slider_edited_dot_and_locked_style(qapp):
     assert not slider._edited_dot.isVisibleTo(slider)
 
 
-def test_a_locked_slider_paints_its_knob_muted(qapp):
-    from PyQt6.QtGui import QColor
+def test_kelvin_slider_locked_handle_is_muted(qapp):
+    s = KelvinSlider("Temperature")
+    live_qss = s.slider.styleSheet()
 
-    s = CompactSlider("Density", -1.0, 1.0, 0.0, has_neutral=True)
-    s.resize(200, 60)
     s.setEnabled(False)
-    image = s.slider.grab().toImage()
-    knob = image.pixelColor(image.width() // 2, image.height() // 2)
-    assert knob.name() == QColor(THEME.slider_disabled).name()
+    assert THEME.text_muted in s.slider.styleSheet()
+    assert s.slider.styleSheet() != live_qss
+
+    s.setEnabled(True)
+    assert s.slider.styleSheet() == live_qss
+    s.timer.stop()
 
 
 def test_kelvin_slider_default_roundtrips_exactly(qapp):
@@ -204,7 +210,7 @@ def test_value_box_prints_a_point_and_reads_a_comma(qapp):
     assert slider.spin.valueFromText("1,25") == 1.25
 
 
-def test_align_slider_columns_gives_every_value_one_width(qapp):
+def test_align_slider_columns_lines_up_label_and_value(qapp):
     from PyQt6.QtWidgets import QVBoxLayout, QWidget
 
     from negpy.desktop.view.widgets.sliders import align_slider_columns
@@ -218,24 +224,35 @@ def test_align_slider_columns_gives_every_value_one_width(qapp):
 
     align_slider_columns(root)
 
+    assert short.label.minimumWidth() == long.label.minimumWidth() >= long.label.sizeHint().width()
     assert short.spin.minimumWidth() == long.spin.minimumWidth() >= long.spin.sizeHint().width()
 
 
-def test_the_label_and_value_sit_above_the_track(qapp):
-    slider = CompactSlider("Toe", 0.0, 1.0, 0.5)
-    slider.resize(300, 60)
-    slider.show()
+def test_align_slider_columns_starts_grouped_tracks_at_same_x(qapp):
+    from PyQt6.QtWidgets import QVBoxLayout, QWidget
+
+    from negpy.desktop.view.widgets.sliders import SliderGroup, align_slider_columns
+
+    root = QWidget()
+    layout = QVBoxLayout(root)
+    layout.setContentsMargins(0, 0, 0, 0)
+    alone = CompactSlider("Toe", 0.0, 1.0, 0.5)
+    grouped = CompactSlider("Highlights Density", -1.0, 1.0, 0.0)
+    layout.addWidget(alone)
+    layout.addWidget(SliderGroup(grouped, CompactSlider("Shadows Density", -1.0, 1.0, 0.0)))
+
+    align_slider_columns(root)
+    root.resize(400, 200)
+    root.show()
     qapp.processEvents()
 
-    assert slider.label.geometry().bottom() < slider.slider.y()
-    assert slider.spin.geometry().right() >= slider.slider.geometry().right() - 1
-    assert slider.label.x() <= slider.slider.x() + 1
+    assert alone.slider.mapTo(root, alone.slider.rect().topLeft()).x() == grouped.slider.mapTo(root, grouped.slider.rect().topLeft()).x()
 
 
-def test_label_text_starts_at_the_track_start(qapp):
+def test_label_text_sits_against_the_track(qapp):
     slider = CompactSlider("Density", 0.0, 2.0, 1.0)
 
-    assert slider.label.alignment() & Qt.AlignmentFlag.AlignLeft
+    assert slider.label.alignment() & Qt.AlignmentFlag.AlignRight
 
 
 def test_field_label_right_aligns_only_in_a_column(qapp):
@@ -266,7 +283,8 @@ def test_field_row_in_a_slider_card_spans_the_track(qapp):
     card.show()
     qapp.processEvents()
 
-    assert label.alignment() & Qt.AlignmentFlag.AlignLeft
+    assert label.alignment() & Qt.AlignmentFlag.AlignRight
+    assert combo.x() == slider.x() + slider.slider.x()
     assert combo.geometry().right() == slider.x() + slider.slider.geometry().right()
 
 
@@ -292,7 +310,7 @@ def test_log_slider_takes_a_typed_value_under_the_floor_as_the_floor(qapp):
     assert slider.value() == 0.0
 
 
-def test_a_value_column_button_ends_level_with_the_track(qapp):
+def test_a_value_column_button_leaves_the_field_the_whole_track(qapp):
     from PyQt6.QtWidgets import QComboBox, QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
     from negpy.desktop.view.styles.templates import HEADER_BUTTON_SIZE, field_label
@@ -317,5 +335,5 @@ def test_a_value_column_button_ends_level_with_the_track(qapp):
     qapp.processEvents()
 
     track_right = slider.x() + slider.slider.geometry().right()
-    assert combo.geometry().right() < button.x()
-    assert abs(button.geometry().right() - track_right) <= THEME.space_xs
+    assert combo.geometry().right() == track_right
+    assert track_right < button.x() and button.geometry().right() <= card.width()

@@ -231,7 +231,7 @@ def test_language_preference_is_saved_and_waits_for_restart(locale: str) -> None
     assert reopened.language_combo.currentData() == locale
 
 
-@pytest.mark.parametrize("locale,word", [("zh_CN", "EV"), ("ja", "EV"), ("ko", "EV"), ("de", "EV"), ("nb", "EV")])
+@pytest.mark.parametrize("locale,word", [("zh_CN", "密度"), ("ja", "濃度"), ("ko", "농도"), ("de", "Dichte"), ("nb", "tetthet")])
 def test_localized_guides_cover_every_panel_and_fall_back(locale: str, word: str) -> None:
     from negpy.desktop.view.widgets.section_help_dialog import _localized_guides, _read_guides, guide_markdown
 
@@ -381,9 +381,9 @@ from negpy.desktop.view.sidebar.controls_panel import ControlsPanel
 controller = FakeController(FakeRepo())
 panel = ControlsPanel(controller)
 assert {page['key']: page['label'] for page in panel.pages} == {
-    'adjust': '调整', 'crop': '裁切', 'retouch': '修复',
+    'geometry': '几何', 'tone': '曝光', 'color': '风格', 'finish': '修饰',
 }
-assert panel.pages[0]['tooltip'] == '调整：片基、色调、颜色、细节、漏光'
+assert panel.pages[0]['tooltip'] == '几何'
 controller.state.config = replace(controller.state.config, geometry=replace(controller.state.config.geometry, autocrop_ratio='6:7'))
 panel.autocrop_sidebar.sync_ui()
 assert panel.autocrop_sidebar.ratio_combo.currentData() == '6:7'
@@ -403,7 +403,7 @@ assert 'Cancel' not in buttons.button(QDialogButtonBox.StandardButton.Cancel).te
                 "other": "その他",
                 "original": "オリジナル",
                 "cancel": "キャンセル",
-                "tabs": ["調整", "トリミング", "レタッチ"],
+                "tabs": ["ジオメトリ", "露光", "ルック", "仕上げ"],
             },
         ),
         (
@@ -414,7 +414,7 @@ assert 'Cancel' not in buttons.button(QDialogButtonBox.StandardButton.Cancel).te
                 "other": "기타",
                 "original": "원본",
                 "cancel": "취소",
-                "tabs": ["조정", "자르기", "리터치"],
+                "tabs": ["기하", "노출", "룩", "마무리"],
             },
         ),
     ],

@@ -171,8 +171,6 @@ class SegmentedChoice(QWidget):
         self._index = 0
         self._hover = -1
         self._chip_x = 0.0
-        # Every segmented control takes the tab strip look of the style sheet: a gray chip on a borderless well.
-        self._tab_look = True
         self._slide = QVariantAnimation(self)
         self._slide.setDuration(self._SLIDE_MS)
         self._slide.valueChanged.connect(self._on_slide)
@@ -229,17 +227,8 @@ class SegmentedChoice(QWidget):
     def set_choice_tooltip(self, index: int, tooltip: str) -> None:
         self._tips[index] = tooltip
 
-    def set_tab_look(self) -> None:
-        """Draw as the right panel's tab strip: a gray raised chip and small labels, no edge or dividers."""
-        self._tab_look = True
-        self.update()
-
     def _font(self, current: bool) -> QFont:
         font = QFont(self.font())
-        if self._tab_look:
-            font.setPixelSize(THEME.font_size_small)
-            font.setWeight(QFont.Weight.Medium if current else QFont.Weight.Normal)
-            return font
         font.setPixelSize(THEME.font_size_base)
         font.setWeight(QFont.Weight.DemiBold if current else QFont.Weight.Normal)
         return font
@@ -255,9 +244,7 @@ class SegmentedChoice(QWidget):
         return QSize(sum(self._natural(i, True) for i in range(len(self._choices))), default_button_height())
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802
-        # Narrow, a label keeps a small inset instead of the full one, so a row fits the panel.
-        squeeze = 2 * (THEME.space_lg - THEME.space_sm) * (len(self._choices) - len(self._icon_only))
-        return QSize(sum(self._natural(i, False) for i in range(len(self._choices))) - squeeze, default_button_height())
+        return QSize(sum(self._natural(i, False) for i in range(len(self._choices))), default_button_height())
 
     def _show_icons(self) -> bool:
         return self.width() >= self.sizeHint().width()
@@ -272,8 +259,7 @@ class SegmentedChoice(QWidget):
         if labeled and max(natural[i] for i in labeled) * len(labeled) <= room:
             widths = [natural[i] if i in self._icon_only else room / len(labeled) for i in range(len(natural))]
         else:
-            # Negative below the natural width: each labeled segment gives up part of its inset.
-            share = (room - sum(natural[i] for i in labeled)) / max(1, len(labeled))
+            share = max(0.0, room - sum(natural[i] for i in labeled)) / max(1, len(labeled))
             widths = [natural[i] + (0 if i in self._icon_only else share) for i in range(len(natural))]
         x, out = 0.0, []
         for w in widths:
@@ -342,7 +328,7 @@ class SegmentedChoice(QWidget):
         live = self.isEnabled()
 
         border = THEME.border_focus if self.hasFocus() and self._tab_focus else THEME.border_primary
-        p.setPen(Qt.PenStyle.NoPen if self._tab_look and border == THEME.border_primary else QPen(QColor(border), 1))
+        p.setPen(QPen(QColor(border), 1))
         p.setBrush(QColor(THEME.bg_input))
         p.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), THEME.radius_lg, THEME.radius_lg)
 
@@ -355,19 +341,15 @@ class SegmentedChoice(QWidget):
         if self._slide.state() == QVariantAnimation.State.Running:
             chip.moveLeft(self._chip_x)
         # A disabled track keeps a gray chip, so the warm chip always means a live choice.
-        if self._tab_look:
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor(THEME.bg_segment if live else THEME.bg_selected))
-        else:
-            p.setPen(QPen(QColor(THEME.border_checked), 1) if live else Qt.PenStyle.NoPen)
-            p.setBrush(QColor(THEME.bg_checked if live else THEME.bg_selected))
+        p.setPen(QPen(QColor(THEME.border_checked), 1) if live else Qt.PenStyle.NoPen)
+        p.setBrush(QColor(THEME.bg_checked if live else THEME.bg_selected))
         pad = THEME.space_xs + 0.5
         p.drawRoundedRect(chip.adjusted(pad, pad, -pad, -pad), THEME.radius_lg - pad / 2, THEME.radius_lg - pad / 2)
 
         p.setPen(QPen(QColor(THEME.border_primary), 1))
         inset = THEME.space_md + 1
         for i in range(len(segments) - 1):
-            if self._index not in (i, i + 1) and not self._tab_look:
+            if self._index not in (i, i + 1):
                 x = int(segments[i].right())
                 p.drawLine(x, inset, x, self.height() - inset)
 
@@ -390,11 +372,7 @@ class SegmentedChoice(QWidget):
                 p.drawPixmap(int(x), int(r.center().y() - self._ICON / 2), pix)
                 p.setOpacity(1.0)
             if show_label:
-                fg = (
-                    THEME.text_muted
-                    if not usable
-                    else (THEME.text_primary if current else THEME.text_hint if self._tab_look else THEME.text_secondary)
-                )
+                fg = THEME.text_muted if not usable else (THEME.text_primary if current else THEME.text_secondary)
                 p.setPen(QColor(fg))
                 p.drawText(QRectF(x + icon_w + gap, r.top(), text_w + 1, r.height()), Qt.AlignmentFlag.AlignVCenter, label)
             if self._edited[i]:

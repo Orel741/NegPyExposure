@@ -242,7 +242,7 @@ class AppState:
     hq_preview: bool = False
 
     # Canvas background color swatch index (0=Black, 1=Dark Gray, 2=Mid Gray, 3=White, 4=Light Gray)
-    canvas_bg_index: int = 1
+    canvas_bg_index: int = 2
     # Render the thumbnails of frames a bulk edit wrote without opening them; off marks them stale
     auto_thumbnail_refresh: bool = False
     # Measure the roll average in the background when a frame lacks it; off waits for Roll Analysis
@@ -563,7 +563,7 @@ class AssetListModel(QAbstractListModel):
         self._filter_regex: bool = False
         self._filter_pattern: Optional[re.Pattern] = None
         self._filter_terms: list = []
-        self._sheet_filter: str = "all"  # "all" | "keepers" | "unrejected" | "unmarked" | "rejected"
+        self._sheet_filter: str = "all"  # "all" | "keepers" | "unrejected" | "unmarked"
         self._semantic_query: Optional[np.ndarray] = None
         self._sorted_indices: list[int] = []
         # Each display row's stable identity as of the last rebuild — a cache, not a re-derive
@@ -584,8 +584,6 @@ class AssetListModel(QAbstractListModel):
             indices = [i for i in indices if not files[i].get("excluded")]
         elif self._sheet_filter == "unmarked":
             indices = [i for i in indices if not files[i].get("keeper") and not files[i].get("excluded")]
-        elif self._sheet_filter == "rejected":
-            indices = [i for i in indices if files[i].get("excluded")]
 
         if self._semantic_query is not None:
             self._sorted_indices = self._rank_by_similarity(indices, files)
@@ -664,7 +662,7 @@ class AssetListModel(QAbstractListModel):
         return self._semantic_query is not None
 
     def set_sheet_filter(self, mode: str) -> None:
-        if mode not in ("all", "keepers", "unrejected", "unmarked", "rejected"):
+        if mode not in ("all", "keepers", "unrejected", "unmarked"):
             mode = "all"
         self._sheet_filter = mode
         self._apply_reindex()
