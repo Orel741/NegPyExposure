@@ -5,7 +5,7 @@ import sys
 import numpy as np
 from PyQt6.QtWidgets import QStackedLayout, QMenu, QWidget, QPinchGesture, QGestureEvent
 from PyQt6.QtGui import QCursor, QImage, QMouseEvent, QNativeGestureEvent, QPainter, QColor, QWheelEvent
-from PyQt6.QtCore import QEvent, QPoint, QRectF, QSize, pyqtSignal, Qt, QPointF
+from PyQt6.QtCore import QEvent, QMarginsF, QPoint, QRectF, QSize, pyqtSignal, Qt, QPointF
 from negpy.desktop.session import ToolMode, AppState
 from negpy.desktop.view.canvas.gpu_widget import GPUCanvasWidget
 from negpy.desktop.view.canvas.hud import CanvasHud
@@ -130,7 +130,6 @@ class ImageCanvas(QWidget):
     analysis_confirmed = pyqtSignal()
     zoom_changed = pyqtSignal(float)
     # The frame's place on screen moved: a zoom, a pan, a resize or a new frame.
-    view_changed = pyqtSignal()
     cursor_position_changed = pyqtSignal(float, float)
     cursor_left_canvas = pyqtSignal()
     local_mask_created = pyqtSignal(str, list)
@@ -227,6 +226,22 @@ class ImageCanvas(QWidget):
 
         self.grabGesture(Qt.GestureType.PinchGesture)
 
+    def viewport_rect(self) -> QRectF:
+        """The part of the canvas that no panel covers: the frame fits and centers here."""
+        return self.overlay.viewport_rect()
+
+    def set_view_insets(self, insets: QMarginsF) -> None:
+        """The canvas lies under the whole window; *insets* are the sides that panels cover."""
+        if insets == self.overlay.view_insets:
+            return
+        self.gpu_widget.view_insets = (insets.left(), insets.top(), insets.right(), insets.bottom())
+        self.overlay.set_view_insets(insets)
+        self.gpu_widget.set_transform(self.zoom_level, self.pan_offset.x(), self.pan_offset.y())
+        self._layout_floating_widgets()
+        self._sync_navigator()
+        self.zoom_changed.emit(self.zoom_level)
+        self.update()
+
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         self._layout_floating_widgets()
@@ -235,12 +250,16 @@ class ImageCanvas(QWidget):
         self.zoom_changed.emit(self.zoom_level)
 
     def _layout_floating_widgets(self) -> None:
+        area = self.viewport_rect().toRect()
         nav = self.navigator.sizeHint()
         self.navigator.setGeometry(
-            self.width() - nav.width() - _NAVIGATOR_INSET, self.height() - nav.height() - _NAVIGATOR_INSET, nav.width(), nav.height()
+            area.right() + 1 - nav.width() - _NAVIGATOR_INSET,
+            area.bottom() + 1 - nav.height() - _NAVIGATOR_INSET,
+            nav.width(),
+            nav.height(),
         )
         plate = self.analysis_plate
-        plate.move(_NAVIGATOR_INSET, self.height() - plate.height() - _NAVIGATOR_INSET)
+        plate.move(area.left() + _NAVIGATOR_INSET, area.bottom() + 1 - plate.height() - _NAVIGATOR_INSET)
         self._raise_floating_widgets()
 
     def _raise_floating_widgets(self) -> None:
@@ -290,8 +309,9 @@ class ImageCanvas(QWidget):
             return None
         img_w, img_h = dims
         dpr = self.devicePixelRatioF()
-        vw = max(1.0, self.width() * dpr)
-        vh = max(1.0, self.height() * dpr)
+        area = self.viewport_rect()
+        vw = max(1.0, area.width() * dpr)
+        vh = max(1.0, area.height() * dpr)
         margin = 2.0 * FIT_MARGIN * dpr
         return min(max(1.0, vw - margin) / max(1, img_w), max(1.0, vh - margin) / max(1, img_h))
 
@@ -355,7 +375,7 @@ class ImageCanvas(QWidget):
         view = self.overlay._view_rect
         if view.isEmpty():
             return
-        cx, cy = self.width() / 2.0, self.height() / 2.0
+        cx, cy = self.viewport_rect().center().x(), self.viewport_rect().center().y()
         self.pan_by_viewport_delta(cx - (view.x() + nx * view.width()), cy - (view.y() + ny * view.height()))
 
     def _navigator_image(self) -> Optional[QImage]:
@@ -379,20 +399,11 @@ class ImageCanvas(QWidget):
         w, h = max(1, size.width()), max(1, size.height())
         return thumb.copy((thumb.width() - w) // 2, (thumb.height() - h) // 2, w, h)
 
-    def view_rect(self) -> QRectF:
-        """The whole frame's rectangle in canvas coordinates, off-screen parts included."""
-        return QRectF(self.overlay._view_rect)
-
-    def frame_image(self) -> Optional[QImage]:
-        """A small copy of the displayed frame (see _navigator_image)."""
-        return self._navigator_image()
-
     def _sync_navigator(self) -> None:
         """Shown while part of the frame is off screen, in a view whose geometry the map shares."""
-        self.view_changed.emit()
         view = self.overlay._view_rect
         dims = self.display_size()
-        visible = visible_part(view, QRectF(self.rect()))
+        visible = visible_part(view, self.viewport_rect())
         shown = (
             dims is not None
             and not visible.isEmpty()
@@ -540,8 +551,9 @@ class ImageCanvas(QWidget):
         if new_zoom == old_zoom:
             return
         if new_zoom > 1.0 and old_zoom > 0:
-            dx = anchor.x() / max(1, self.width()) - 0.5
-            dy = anchor.y() / max(1, self.height()) - 0.5
+            center = self.viewport_rect().center()
+            dx = (anchor.x() - center.x()) / max(1, self.width())
+            dy = (anchor.y() - center.y()) / max(1, self.height())
             k = new_zoom / old_zoom
             self.pan_offset = QPointF(
                 self.pan_offset.x() * k - dx * (k - 1.0),

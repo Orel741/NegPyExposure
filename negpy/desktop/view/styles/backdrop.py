@@ -14,8 +14,6 @@ BACKDROP_SIZE = (128, 80)
 BACKDROP_SIGMA = 7.0
 BACKDROP_SATURATION = 1.8
 BACKDROP_OPACITY = 0.6
-# The blur of the zoomed photo where it runs on under the panels, in screen pixels.
-FROSTED_SIGMA = 14.0
 
 
 def _to_array(image: QImage) -> np.ndarray:
@@ -65,11 +63,6 @@ def backdrop_image(photo: QImage) -> QImage:
     ground = QColor(THEME.bg_dark)
     base = np.array([ground.redF(), ground.greenF(), ground.blueF()], np.float32)
     return _to_image(base + (vivid - base) * BACKDROP_OPACITY)
-
-
-def frosted_image(frame: QImage, sigma_px: float) -> QImage:
-    """The frame blurred by *sigma_px* of its own pixels: the photo seen through a panel's glass."""
-    return _to_image(gaussian_blur(_to_array(frame), sigma_px))
 
 
 def paint_backdrop(painter: QPainter, image: QImage | None, window_rect: QRectF) -> None:

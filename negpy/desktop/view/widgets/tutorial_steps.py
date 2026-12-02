@@ -84,7 +84,7 @@ def build(window: "MainWindow") -> list[TutorialStep]:
     """Return the ordered list of tutorial steps for *window*."""
 
     def canvas(w: "MainWindow"):
-        return w.canvas
+        return w.canvas_slot
 
     def cp(w: "MainWindow"):
         return w.controls_panel

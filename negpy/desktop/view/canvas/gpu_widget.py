@@ -68,6 +68,8 @@ class GPUCanvasWidget(QWidget):
         self._backdrop_uniform: Optional[Any] = None
         # Logical px kept clear on every side of the fit area.
         self.fit_margin: float = 0.0
+        # Logical px that panels cover on each side (left, top, right, bottom), as in CanvasOverlay.view_insets.
+        self.view_insets: Tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)
 
         # Debounce resize to prevent context thrashing
         self.resize_timer = QTimer()
@@ -580,7 +582,12 @@ class GPUCanvasWidget(QWidget):
 
             dpr = self.devicePixelRatioF()
             margin_px = 2.0 * self.fit_margin * dpr
-            r = min(max(1.0, ww - margin_px) / iw, max(1.0, wh - margin_px) / ih)
+            left, top, right, bottom = (v * dpr for v in self.view_insets)
+            aw, ah = ww - left - right, wh - top - bottom
+            r = min(max(1.0, aw - margin_px) / iw, max(1.0, ah - margin_px) / ih)
+            # The viewport center's offset from the widget center, in the pan's units.
+            shift_x = (left - right) / (2.0 * ww)
+            shift_y = (top - bottom) / (2.0 * wh)
             nw, nh = iw * r, ih * r
 
             nx = (ww - nw) / 2.0
@@ -596,8 +603,8 @@ class GPUCanvasWidget(QWidget):
                     (nw / ww) * 2.0,
                     (nh / wh) * 2.0,
                     self.zoom,
-                    self.pan_x,
-                    self.pan_y,
+                    self.pan_x + shift_x,
+                    self.pan_y + shift_y,
                     float(self._lut_n),
                     # Screen pixels per image pixel: r fits the image, zoom scales it.
                     r * self.zoom,

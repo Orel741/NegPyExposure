@@ -4,7 +4,7 @@ from typing import Optional
 
 import numpy as np
 from PIL import Image
-from PyQt6.QtCore import QByteArray, QPoint, QRectF, Qt, QEvent, QTimer, pyqtSignal
+from PyQt6.QtCore import QByteArray, QMarginsF, QPoint, QRectF, Qt, QEvent, QTimer, pyqtSignal
 from PyQt6.QtGui import QIcon, QPainter, QPixmap
 from PyQt6.QtWidgets import (
     QApplication,
@@ -37,12 +37,12 @@ from negpy.desktop.view.sidebar.pick_better_window import PickBetterWindow
 from negpy.desktop.view.sidebar.right_panel import RightPanel
 from negpy.desktop.view.sidebar.files import FileBrowser
 from negpy.desktop.view.update_notice import UpdateNotice
-from negpy.desktop.view.styles.backdrop import FROSTED_SIGMA, backdrop_image, frosted_image, paint_backdrop
+from negpy.desktop.view.styles.backdrop import backdrop_image, paint_backdrop
 from negpy.desktop.view.styles.templates import BOTTOM_BAR_HEIGHT, glass_card, hint_label, labeled_action
 from negpy.desktop.view.styles.theme import THEME
 from negpy.desktop.view.widgets.collapsible import fit_pane
 from negpy.desktop.view.widgets.command_palette import CommandPalette
-from negpy.desktop.view.widgets.loading_overlay import LoadingOverlay
+from negpy.desktop.view.widgets.loading_overlay import LoadingOverlay, open_area
 from negpy.desktop.view.widgets.pinnable_dock import PinnableDockWidget
 from negpy.domain.models import AspectRatio
 from negpy.infrastructure.gpu.resources import GPUTexture
@@ -143,13 +143,13 @@ class _EmptyStateOverlay(QWidget):
 
     def eventFilter(self, obj, event) -> bool:
         if obj is self.parent() and event.type() == QEvent.Type.Resize:
-            self.setGeometry(self.parent().rect())
+            self.setGeometry(open_area(self.parent()))
         return False
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         if self.parent():
-            self.setGeometry(self.parent().rect())
+            self.setGeometry(open_area(self.parent()))
 
 
 # (canvas, Film Strip) heights until the splitter is first dragged; Qt scales them to the window.
@@ -320,8 +320,15 @@ class MainWindow(QMainWindow):
                 ),
             )
 
+        # The canvas lies under the whole window, so a zoomed photo runs on under the panels;
+        # the slot marks the part that no panel covers, where the frame fits.
+        self.canvas_slot = QWidget()
+        self.canvas_slot.installEventFilter(self)
+        self.canvas.setParent(self)
+        self.canvas.lower()
         self.central_stack = QStackedWidget()
-        self.central_stack.addWidget(self.canvas)
+        self.central_stack.addWidget(self.canvas_slot)
+        self.central_stack.currentChanged.connect(lambda _index: self._sync_canvas_viewport())
         self.reference_pane = ReferencePane(self.canvas.background_color)
         self.reference_pane.closed.connect(self.close_reference)
         self.reference_pane.hide()
@@ -694,7 +701,6 @@ class MainWindow(QMainWindow):
         self.toolbar.btn_toggle_right.clicked.connect(self.toggle_controls_dock)
         self.controller.image_updated.connect(self._on_image_updated)
         self.controller.image_updated.connect(self._refresh_bleed)
-        self.canvas.view_changed.connect(self._on_canvas_view_changed)
         self.controller.session.asset_model.dataChanged.connect(self._refresh_bleed)
         self.controller.session.state_changed.connect(self._refresh_bleed)
         self.controller.preview_loaded.connect(self._refresh_image_info)
@@ -1036,48 +1042,42 @@ class MainWindow(QMainWindow):
         self.canvas.set_backdrop(self._bleed)
         self.update()
 
-    def _on_canvas_view_changed(self) -> None:
-        # Repaint while the frame runs past the canvas, and once more when it stops.
-        past = self._frame_runs_past()
-        if past or getattr(self, "_frame_was_past", False):
-            self.update()
-        self._frame_was_past = past
-
-    def _frame_runs_past(self) -> bool:
-        canvas = self.canvas
-        view = canvas.view_rect()
-        return canvas.isVisible() and not view.isEmpty() and not QRectF(canvas.rect()).contains(view)
-
-    def _paint_zoomed_frame(self, painter: QPainter) -> None:
-        """A zoomed frame runs on under the panels, frosted, where it leaves the canvas."""
-        if not self._frame_runs_past():
-            return
-        image = self.canvas.frame_image()
-        if image is None or image.isNull():
-            return
-        view = self.canvas.view_rect()
-        sigma = round(FROSTED_SIGMA * image.width() / max(1.0, view.width()) * 2.0) / 2.0
-        key = (image.cacheKey(), sigma)
-        if key != getattr(self, "_frosted_key", None):
-            self._frosted_key = key
-            self._frosted = frosted_image(image, sigma)
-        top_left = self.canvas.mapTo(self, QPoint(0, 0))
-        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
-        painter.drawImage(view.translated(top_left.x(), top_left.y()), self._frosted)
-
     def paintEvent(self, event) -> None:
         painter = QPainter(self)
         paint_backdrop(painter, getattr(self, "_bleed", None), QRectF(self.rect()))
-        if hasattr(self, "canvas"):
-            self._paint_zoomed_frame(painter)
         painter.end()
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
-        if hasattr(self, "empty_state"):
-            self.empty_state.setGeometry(self.canvas.rect())
-        if hasattr(self, "loading_overlay"):
-            self.loading_overlay.setGeometry(self.canvas.rect())
+        if hasattr(self, "canvas_slot"):
+            self._sync_canvas_viewport()
+
+    def eventFilter(self, obj, event) -> bool:
+        if obj is getattr(self, "canvas_slot", None) and event.type() in (QEvent.Type.Resize, QEvent.Type.Move, QEvent.Type.Show):
+            QTimer.singleShot(0, self._sync_canvas_viewport)
+        return super().eventFilter(obj, event)
+
+    def _sync_canvas_viewport(self) -> None:
+        """Spread the canvas over the window and fit the frame in the slot that the panels leave open."""
+        slot = self.canvas_slot
+        shown = self.central_stack.currentWidget() is slot and slot.isVisible()
+        self.canvas.setVisible(shown)
+        if not shown:
+            return
+        self.canvas.setGeometry(self.rect())
+        self.canvas.lower()
+        top_left = slot.mapTo(self, QPoint(0, 0))
+        self.canvas.set_view_insets(
+            QMarginsF(
+                top_left.x(),
+                top_left.y(),
+                self.width() - top_left.x() - slot.width(),
+                self.height() - top_left.y() - slot.height(),
+            )
+        )
+        area = open_area(self.canvas)
+        self.empty_state.setGeometry(area)
+        self.loading_overlay.setGeometry(area)
 
     def _on_zone_armed(self, zone) -> None:
         """Name the armed zone on the canvas: the strip highlight is in the sidebar,
