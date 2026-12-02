@@ -48,7 +48,7 @@ def test_picker_owns_its_batch_analysis_subheader(qapp):
     Point) isn't Roll Analysis, and labeling it that way would mislead."""
     _, sidebar, _ids = _sidebar()
     body = sidebar.body.layout()
-    assert body.itemAt(0).layout().itemAt(0).widget().text() == "ROLLS"
+    assert body.itemAt(0).layout().itemAt(0).widget().text() == "Rolls"
     assert body.itemAt(1).widget().text() == "Roll Analysis first crops the frames that wait for Auto Crop."
     assert body.itemAt(2).widget() is sidebar.roll_combo
 
@@ -113,7 +113,7 @@ def test_the_baseline_buttons_sit_on_the_rolls_header(qapp):
     row = sidebar.body.layout().itemAt(0).layout()
     widgets = [row.itemAt(i).widget() for i in range(row.count())]
     assert widgets[1:] == [sidebar.reanalyze_btn, sidebar.from_frame_btn]
-    assert widgets[0].text() == "ROLLS"
+    assert widgets[0].text() == "Rolls"
 
 
 def test_the_baseline_actions_carry_a_short_label_and_their_full_name_in_the_tooltip(qapp):

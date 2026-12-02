@@ -59,9 +59,11 @@ from negpy.services.assets import rolls
 from negpy.kernel.system.text import count_of
 
 # The index is what is saved, so a new color goes at the end; Preferences shows them darkest first.
+# The entry at PHOTO_BACKDROP_INDEX draws the window backdrop (the blurred photo) around the frame.
+PHOTO_BACKDROP_INDEX = 1
 CANVAS_COLORS = [
     (THEME.canvas_bg_black, (0.027, 0.027, 0.027), tr("Black")),
-    (THEME.canvas_bg_dark_grey, (0.055, 0.071, 0.110), tr("Dark Gray")),
+    (THEME.canvas_bg_dark_grey, (0.055, 0.071, 0.110), tr("Photo")),
     (THEME.canvas_bg_mid_grey, (0.435, 0.435, 0.435), tr("Mid Gray")),
     (THEME.canvas_bg_white, (0.91, 0.91, 0.91), tr("White")),
     (THEME.canvas_bg_light_grey, (0.667, 0.667, 0.667), tr("Light Gray")),

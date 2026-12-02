@@ -6,7 +6,7 @@ QWidget {
     background-color: @bg_dark;
     color: @text_primary;
     font-family: "__UI_FONT__";
-    font-size: @font_size_basepx;
+    font-size: @font_size_smallpx;
 }
 
 QLabel {
@@ -44,13 +44,15 @@ QDockWidget::title {
     color: @text_on_accent;
 }
 
-/* A button sits on the surface of a segmented control's track and a dropdown's face. */
+/* The panel button of the style sheet: 32 px, a faint white lift over the glass, a thin edge. */
 QPushButton {
-    background-color: @bg_input;
+    background-color: @surface_button;
     color: @text_primary;
-    border: 1px solid @border_primary;
-    border-radius: 8px;
-    padding: 6px 12px;
+    border: 1px solid @glass_edge;
+    border-radius: 9px;
+    padding: 0px 12px;
+    min-height: 30px;
+    font-weight: 500;
 }
 
 /* setFlat: a sub-header row's icons, and the canvas bar's buttons, which sit in their
@@ -61,22 +63,22 @@ QPushButton:flat {
 }
 
 QPushButton:hover {
-    background-color: @border_primary;
+    background-color: @surface_button_open;
     border: 1px solid @border_hover;
 }
 
 QPushButton:pressed {
     background-color: @bg_checked_hover;
     border: 1px solid @border_checked_hover;
-    color: @text_on_accent;
+    color: @text_checked;
 }
 
-/* A checked toggle takes the chip of a segmented control's current choice; its icon
-   brightens from text_hint to text_primary (templates._button_icon). */
+/* A checked toggle takes the accent tint, as Sync does; its icon brightens from text_hint
+   to text_primary (templates._button_icon). */
 QPushButton:checked {
     background-color: @bg_checked;
     border: 1px solid @border_checked;
-    font-weight: 600;
+    color: @text_checked;
 }
 
 QPushButton:checked:hover {
@@ -86,7 +88,7 @@ QPushButton:checked:hover {
 
 /* The fill means checked, so hover on a toggle that is off brightens only the border. */
 QPushButton[checkable="true"]:hover:!checked {
-    background-color: @bg_input;
+    background-color: @surface_button;
     border: 1px solid @border_indicator;
 }
 
@@ -147,6 +149,7 @@ QToolButton:hover {
 QToolButton:checked {
     background-color: @bg_checked;
     border: 1px solid @border_checked;
+    color: @text_checked;
 }
 
 QToolButton:checked:hover {
@@ -224,16 +227,15 @@ QListView::item:selected {
 }
 
 QComboBox, QLineEdit, QDoubleSpinBox, QSpinBox, QTextEdit {
-    background-color: @bg_input;
+    background-color: @surface_button;
     color: @text_primary;
-    border: 1px solid @border_input;
-    border-radius: 8px;
-    padding: 4px;
+    border: 1px solid @glass_edge;
+    border-radius: 9px;
+    padding: 4px 8px;
 }
 
 QComboBox:focus, QLineEdit:focus, QDoubleSpinBox:focus, QSpinBox:focus, QTextEdit:focus {
-    border: 1px solid @slider_disabled;
-    background-color: @bg_dark;
+    border: 1px solid @border_focus;
 }
 
 QComboBox:disabled, QLineEdit:disabled, QDoubleSpinBox:disabled, QSpinBox:disabled, QTextEdit:disabled {
@@ -244,12 +246,7 @@ QComboBox:disabled, QLineEdit:disabled, QDoubleSpinBox:disabled, QSpinBox:disabl
 /* An editable combo (Scan › Resolution) wears the dropdown face, its chevron inside. StepCombo
    paints itself, so none of this reaches it. */
 QComboBox:editable {
-    border: 1px solid @border_primary;
     padding-left: 8px;
-}
-
-QComboBox:editable:focus {
-    border: 1px solid @slider_disabled;
 }
 
 QComboBox::drop-down {
@@ -551,12 +548,13 @@ QToolButton[dropdown="true"]::menu-indicator {
 /* A QToolButton in a panel (the Library row) sits on the track surface, as a QPushButton does.
    The plain QToolButton stays flat for the canvas bar, which draws its own tracks. */
 QToolButton[boxed="true"] {
-    background-color: @bg_input;
-    border: 1px solid @border_primary;
+    background-color: @surface_button;
+    border: 1px solid @glass_edge;
+    border-radius: 9px;
 }
 
 QToolButton[boxed="true"]:hover {
-    background-color: @border_primary;
+    background-color: @surface_button_open;
     border: 1px solid @border_hover;
 }
 
@@ -584,11 +582,10 @@ QFrame#shortcut_editor_row[highlighted="true"], QFrame#reveal_flash {
     border-radius: 8px;
 }
 
-/* Primary action (Export in the Export panel): a dark red fill with a dim edge, so it reads
-   as the one call-to-action, not a disabled outline. */
+/* Primary action: the accent gradient, the one call to action of a panel or dialog. */
 QPushButton[primary="true"], QToolButton[primary="true"] {
-    background-color: @bg_primary;
-    border: 1px solid @border_checked_hover;
+    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 @bg_primary_hover, stop:1 @progress_fill);
+    border: 1px solid transparent;
     color: @text_on_primary;
     font-weight: 600;
 }
@@ -722,13 +719,13 @@ QListWidget#preset_list::item:selected {
 /* Searchable gear combo (widgets/searchable_gear_combo.py): the text field and its chevron share
    one dropdown face; the face takes a text field's focus edge. */
 QWidget#gear_combo {
-    background-color: @bg_input;
-    border: 1px solid @border_primary;
-    border-radius: 8px;
+    background-color: @surface_button;
+    border: 1px solid @glass_edge;
+    border-radius: 9px;
 }
 
 QWidget#gear_combo[focused="true"] {
-    border: 1px solid @slider_disabled;
+    border: 1px solid @border_focus;
 }
 
 QWidget#gear_combo QLineEdit, QWidget#gear_combo QLineEdit:focus {
@@ -805,9 +802,9 @@ QToolButton#split_menu_btn::menu-arrow {
 /* templates.box_toggle: QMessageBox.setCheckBox takes only a QCheckBox, so this one is drawn as
    a labeled toggle, with no indicator. */
 QCheckBox#box_toggle {
-    background-color: @bg_input;
-    border: 1px solid @border_primary;
-    border-radius: 8px;
+    background-color: @surface_button;
+    border: 1px solid @glass_edge;
+    border-radius: 9px;
     padding: 0px 12px;
     spacing: 0px;
 }
@@ -819,7 +816,7 @@ QCheckBox#box_toggle:hover:!checked {
 QCheckBox#box_toggle:checked {
     background-color: @bg_checked;
     border: 1px solid @border_checked;
-    font-weight: 600;
+    color: @text_checked;
 }
 
 QCheckBox#box_toggle:checked:hover {
@@ -881,9 +878,10 @@ QFrame#glass_card {
     border-radius: 16px;
 }
 
-/* The canvas card is as dark as the canvas, so the photo sits in it with no seam. */
+/* The canvas has no card: the photo sits on the window backdrop, which the canvas paints around it. */
 QFrame#glass_card[canvas="true"] {
-    background-color: @canvas_bg_dark_grey;
+    background-color: transparent;
+    border: none;
 }
 
 /* A card title: a quiet caption over its controls. */
@@ -919,6 +917,7 @@ QPushButton[bar="true"] {
     border-radius: 12px;
     background-color: @surface_button;
     border: 1px solid @glass_edge;
+    font-size: @font_size_basepx;
 }
 
 QPushButton[bar="true"]:hover {
@@ -927,8 +926,8 @@ QPushButton[bar="true"]:hover {
 }
 
 QPushButton[bar="true"][primary="true"] {
-    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 @bg_primary_hover, stop:1 @bg_primary);
-    border: 1px solid @bg_primary_hover;
+    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 @bg_primary_hover, stop:1 @progress_fill);
+    border: 1px solid transparent;
     color: @text_on_primary;
     font-weight: 600;
 }
@@ -941,7 +940,7 @@ QPushButton[bar="true"][primary="true"]:hover {
 QPushButton[bar="true"][bar_accent="true"] {
     background-color: @bar_accent_bg;
     border: 1px solid @bar_accent_edge;
-    color: @bg_primary_hover;
+    color: @text_checked;
 }
 
 QPushButton[bar="true"][bar_accent="true"]:hover {

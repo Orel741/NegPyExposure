@@ -696,7 +696,6 @@
   "DESTINATION": "저장 위치",
   "DETAILS": "세부 정보",
   "DPI": "DPI",
-  "Dark Gray": "다크 그레이",
   "Darkens (positive) or lightens (negative) the area in the mask, in stops.": "마스크 안 영역을 어둡게(양수) 또는 밝게(음수) 합니다. 단위는 스톱입니다.",
   "Darkens (positive) or lightens (negative) the edges of the print. 0 is off.": "인화의 가장자리를 어둡게(양수) 또는 밝게(음수) 합니다. 0은 꺼짐입니다.",
   "Darks": "어두운 톤",

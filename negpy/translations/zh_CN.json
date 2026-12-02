@@ -696,7 +696,6 @@
   "DESTINATION": "目标位置",
   "DETAILS": "详细信息",
   "DPI": "DPI",
-  "Dark Gray": "深灰",
   "Darkens (positive) or lightens (negative) the area in the mask, in stops.": "加深（正）或提亮（负）蒙版内区域，单位为挡。",
   "Darkens (positive) or lightens (negative) the edges of the print. 0 is off.": "加深（正）或提亮（负）照片四周。0 为关闭。",
   "Darks": "暗调",

@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import negpy_core
 import numpy as np
 import qtawesome as qta
-from PyQt6.QtCore import QEvent, QLineF, QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import QEvent, QLineF, QMarginsF, QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import (
     QColor,
     QCursor,
@@ -575,6 +575,8 @@ class CanvasOverlay(QWidget):
         self.pan_x: float = 0.0
         self.pan_y: float = 0.0
         self.fit_margin: float = 0.0
+        # Sides of the widget that panels cover: the frame fits and centers in what is left.
+        self.view_insets: QMarginsF = QMarginsF()
 
         self._view_rect: QRectF = QRectF()
 
@@ -912,6 +914,15 @@ class CanvasOverlay(QWidget):
         self._recalc_view_rect()
         self.update()
 
+    def viewport_rect(self) -> QRectF:
+        """The part of the widget that no panel covers."""
+        return QRectF(self.rect()).marginsRemoved(self.view_insets)
+
+    def set_view_insets(self, insets: QMarginsF) -> None:
+        self.view_insets = QMarginsF(insets)
+        self._recalc_view_rect()
+        self.update()
+
     def _recalc_view_rect(self) -> None:
         old_rect = self._view_rect
         size = None
@@ -925,18 +936,19 @@ class CanvasOverlay(QWidget):
             return
 
         w, h = self.width(), self.height()
+        area = self.viewport_rect()
         img_w, img_h = size.width(), size.height()
 
         margin = 2.0 * self.fit_margin
-        scale_fit = min(max(1.0, w - margin) / img_w, max(1.0, h - margin) / img_h)
+        scale_fit = min(max(1.0, area.width() - margin) / img_w, max(1.0, area.height() - margin) / img_h)
         total_scale = scale_fit * self.zoom_level
 
         final_w = img_w * total_scale
         final_h = img_h * total_scale
 
-        # Zoom scales about the widget center to match the GPU shader.
-        center_x = (w / 2) + (self.pan_x * w)
-        center_y = (h / 2) + (self.pan_y * h)
+        # Zoom scales about the viewport center to match the GPU shader; pan is a fraction of the widget.
+        center_x = area.center().x() + (self.pan_x * w)
+        center_y = area.center().y() + (self.pan_y * h)
 
         self._view_rect = QRectF(center_x - (final_w / 2), center_y - (final_h / 2), final_w, final_h)
         self._remap_inflight_points(old_rect)
@@ -1008,26 +1020,28 @@ class CanvasOverlay(QWidget):
     def _auto_pan_velocity(self) -> QPointF:
         if not self._auto_pan_active or self._auto_pan_pointer is None:
             return QPointF()
-        width, height = float(self.width()), float(self.height())
+        area = self.viewport_rect()
+        width, height = area.width(), area.height()
         if width <= 0.0 or height <= 0.0 or self._view_rect.isEmpty():
             return QPointF()
 
-        pos = self._auto_pan_pointer
+        pos = self._auto_pan_pointer - area.topLeft()
+        view = self._view_rect.translated(-area.topLeft())
         zone_x = width * _AUTO_PAN_EDGE_ZONE_FRACTION
         zone_y = height * _AUTO_PAN_EDGE_ZONE_FRACTION
         excess_x = excess_y = 0.0
         direction_x = direction_y = 0.0
 
-        if self._view_rect.left() < 0.0 and pos.x() < zone_x:
+        if view.left() < 0.0 and pos.x() < zone_x:
             excess_x = zone_x - pos.x()
             direction_x = 1.0
-        if self._view_rect.right() > width and pos.x() > width - zone_x:
+        if view.right() > width and pos.x() > width - zone_x:
             excess_x = pos.x() - (width - zone_x)
             direction_x = -1.0
-        if self._view_rect.top() < 0.0 and pos.y() < zone_y:
+        if view.top() < 0.0 and pos.y() < zone_y:
             excess_y = zone_y - pos.y()
             direction_y = 1.0
-        if self._view_rect.bottom() > height and pos.y() > height - zone_y:
+        if view.bottom() > height and pos.y() > height - zone_y:
             excess_y = pos.y() - (height - zone_y)
             direction_y = -1.0
 

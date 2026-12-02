@@ -39,9 +39,9 @@ class TestPreferencesDialog(unittest.TestCase):
 
         dlg = _dlg()
         combo = dlg.canvas_combo
-        self.assertEqual([combo.itemText(i) for i in range(combo.count())], ["Black", "Dark Gray", "Mid Gray", "Light Gray", "White"])
+        self.assertEqual([combo.itemText(i) for i in range(combo.count())], ["Black", "Photo", "Mid Gray", "Light Gray", "White"])
         self.assertEqual(sorted(combo.itemData(i) for i in range(combo.count())), list(range(len(CANVAS_COLORS))))
-        self.assertEqual(combo.currentData(), 1, "Dark Gray, the canvas card's own color, is the default")
+        self.assertEqual(combo.currentData(), 1, "Photo, the window backdrop around the frame, is the default")
         self.assertEqual(combo.itemData(combo.findText("White")), 3)
 
     def test_choosing_a_background_sets_that_index(self):

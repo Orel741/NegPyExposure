@@ -321,7 +321,7 @@ def icon_button(icon_name: str, tooltip: str, width: int | None = ICON_BUTTON_WI
     """
     btn = QPushButton()
     btn.setIcon(qta.icon(icon_name, color=THEME.text_primary, color_disabled=THEME.text_muted))
-    btn.setStyleSheet("QPushButton {padding: 6px;}")
+    btn.setStyleSheet("QPushButton {padding: 0px;}")
     if width is not None:
         btn.setFixedWidth(width)
     btn.setFixedHeight(default_button_height())
@@ -519,8 +519,8 @@ def dialog_pane_qss() -> str:
 
 
 def labeled_toggle_qss() -> str:
-    """Segmented/selector toggle. Vertical padding matches default_button_height()'s reference, or descenders clip."""
-    return f"font-size: {THEME.font_size_base}px; padding: 6px 8px;"
+    """A labeled toggle or action: no vertical padding, so the QSS min-height alone sets its height."""
+    return f"font-size: {THEME.font_size_small}px; padding: 0px 8px;"
 
 
 class EditedDot(QLabel):
@@ -642,11 +642,9 @@ def header_row(header: QLabel, *buttons: QWidget) -> QHBoxLayout:
     """A section_subheader with icon buttons at its right end, for tools and actions that
     act on the whole subsection. The header's top margin moves to the row, so the icons
     center on the text rather than on the margin."""
-    # 1px, not 0: any nonzero QSS margin also indents the label text, and this keeps it
-    # in line with every other subheader.
-    header.setStyleSheet(header.styleSheet().replace(f"margin-top: {THEME.space_xl}px;", "margin-top: 1px;"))
+    header.setContentsMargins(0, 0, 0, 0)
     row = QHBoxLayout()
-    row.setContentsMargins(0, THEME.space_xl - 1, 0, 0)
+    row.setContentsMargins(0, THEME.space_xl, 0, 0)
     row.addWidget(header, 1)
     for btn in buttons:
         row.addWidget(btn)
@@ -668,17 +666,31 @@ def header_actions(header: QLabel, *buttons: QPushButton) -> QHBoxLayout:
     return row
 
 
+_MINOR_WORDS = {"a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or", "the", "to"}
+
+
+def caption_case(text: str) -> str:
+    """Title Case for a caption written in capitals; any other text unchanged."""
+    if not text.isupper():
+        return text
+    words = text.title().split(" ")
+    return " ".join(w.lower() if k and w.lower() in _MINOR_WORDS else w for k, w in enumerate(words))
+
+
+class _CaptionLabel(QLabel):
+    def setText(self, text: str) -> None:  # noqa: N802
+        super().setText(caption_case(text))
+
+
 def section_subheader(text: str) -> QLabel:
-    """All-caps label for section grouping in sidebars; wraps in a panel too narrow for it.
+    """A group's caption in a card, in the look of the card's own caption; wraps in a panel too narrow for it.
     FoldButton draws a folding sub-header in the same size and color."""
-    lbl = QLabel(tr(text).upper())
+    lbl = _CaptionLabel()
+    lbl.setText(tr(text))
     lbl.setWordWrap(True)
-    lbl.setStyleSheet(
-        f"font-size: {THEME.font_size_small}px; "
-        f"color: {THEME.text_hint}; "
-        f"font-weight: {THEME.weight_medium}; "
-        f"margin-top: {THEME.space_xl}px;"
-    )
+    lbl.setStyleSheet(f"font-size: {THEME.font_size_caption}px; color: {THEME.text_caption}; font-weight: {THEME.weight_medium};")
+    # A contents margin, not a QSS one: a QSS margin also indents the text.
+    lbl.setContentsMargins(0, THEME.space_xl, 0, 0)
     return lbl
 
 
@@ -716,7 +728,7 @@ def field_row(label: str, field: QWidget, *trailing: QWidget) -> QHBoxLayout:
 def tool_toggle_qss(icon_only: bool = False, align_left: bool = False) -> str:
     """Icon-only padding; the checked look is the app-wide rule in modern_dark.qss."""
     if icon_only:
-        return "QPushButton {padding: 6px;}"
+        return "QPushButton {padding: 0px;}"
     return f"QPushButton {{text-align: left; padding-left: {THEME.space_xl}px;}}" if align_left else ""
 
 

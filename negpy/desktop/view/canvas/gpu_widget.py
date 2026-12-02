@@ -4,8 +4,8 @@ from typing import Any, Optional, Tuple
 
 import numpy as np
 import wgpu  # type: ignore
-from PyQt6.QtCore import QEvent, QTimer
-from PyQt6.QtGui import QColor, QPalette
+from PyQt6.QtCore import QEvent, QPoint, QTimer
+from PyQt6.QtGui import QColor, QImage, QPalette
 from PyQt6.QtWidgets import QVBoxLayout, QWidget
 from negpy.desktop.view.styles.theme import THEME
 from rendercanvas.pyqt6 import RenderCanvas
@@ -58,8 +58,18 @@ class GPUCanvasWidget(QWidget):
         self.pan_x: float = 0.0
         self.pan_y: float = 0.0
         self._bg: Tuple[float, float, float] = (0.02, 0.02, 0.02)
+        # The window backdrop (styles/backdrop.py) drawn around the photo instead of _bg, in window coordinates.
+        self._backdrop_on = False
+        self._backdrop_image: Optional[QImage] = None
+        self._backdrop_view: Optional[Any] = None
+        self._backdrop_sampler: Optional[Any] = None
+        self._backdrop_pipeline: Optional[Any] = None
+        self._backdrop_layout: Optional[Any] = None
+        self._backdrop_uniform: Optional[Any] = None
         # Logical px kept clear on every side of the fit area.
         self.fit_margin: float = 0.0
+        # Logical px that panels cover on each side (left, top, right, bottom), as in CanvasOverlay.view_insets.
+        self.view_insets: Tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)
 
         # Debounce resize to prevent context thrashing
         self.resize_timer = QTimer()
@@ -100,6 +110,8 @@ class GPUCanvasWidget(QWidget):
         self.uniform_buffer = self.device.create_buffer(size=48, usage=wgpu.BufferUsage.UNIFORM | wgpu.BufferUsage.COPY_DST)
         self._upload_display_lut()
         self._create_render_pipeline(self.format)
+        self._create_backdrop_pipeline(self.format)
+        self._upload_backdrop()
 
         # Initial clear
         self.canvas.request_draw(self._draw_frame)
@@ -210,14 +222,113 @@ class GPUCanvasWidget(QWidget):
         self.image_size = (tex_wrapper.width, tex_wrapper.height)
         self.canvas.request_draw(self._draw_frame)
 
-    def set_background_color(self, r: float, g: float, b: float) -> None:
+    def set_background_color(self, r: float, g: float, b: float, backdrop: bool = False) -> None:
         self._bg = (r, g, b)
+        self._backdrop_on = backdrop
         hex_color = "#{:02x}{:02x}{:02x}".format(int(r * 255), int(g * 255), int(b * 255))
         self.canvas.setStyleSheet(f"background-color: {hex_color};")
         pal = self.palette()
         pal.setColor(QPalette.ColorRole.Window, QColor(hex_color))
         self.setPalette(pal)
         self.canvas.request_draw(self._draw_frame)
+
+    def set_backdrop(self, image: Optional[QImage]) -> None:
+        self._backdrop_image = image
+        if self.device is not None:
+            self._upload_backdrop()
+            self.canvas.request_draw(self._draw_frame)
+
+    def _upload_backdrop(self) -> None:
+        image = self._backdrop_image
+        if image is None or image.isNull():
+            self._backdrop_view = None
+            return
+        image = image.convertToFormat(QImage.Format.Format_RGBA8888)
+        w, h = image.width(), image.height()
+        rows = np.frombuffer(image.constBits().asstring(image.sizeInBytes()), np.uint8).reshape(h, image.bytesPerLine())
+        data = np.ascontiguousarray(rows[:, : w * 4])
+        tex = self.device.create_texture(
+            size=(w, h, 1),
+            format=wgpu.TextureFormat.rgba8unorm,
+            usage=wgpu.TextureUsage.TEXTURE_BINDING | wgpu.TextureUsage.COPY_DST,
+        )
+        self.device.queue.write_texture({"texture": tex}, data, {"bytes_per_row": w * 4, "rows_per_image": h}, (w, h, 1))
+        self._backdrop_view = tex.create_view()
+
+    def _create_backdrop_pipeline(self, format: str) -> None:
+        # Pixel position plus the widget's offset in the window, over the window size, samples the
+        # backdrop exactly where the main window paints the same pixel.
+        shader = self.device.create_shader_module(
+            code="""
+            struct Map { offset_size: vec4<f32> };
+            @group(0) @binding(0) var tex: texture_2d<f32>;
+            @group(0) @binding(1) var samp: sampler;
+            @group(0) @binding(2) var<uniform> map: Map;
+
+            @vertex
+            fn vs_main(@builtin(vertex_index) i: u32) -> @builtin(position) vec4<f32> {
+                var p = array<vec2<f32>, 4>(vec2<f32>(-1.0, 1.0), vec2<f32>(1.0, 1.0), vec2<f32>(-1.0, -1.0), vec2<f32>(1.0, -1.0));
+                return vec4<f32>(p[i], 0.0, 1.0);
+            }
+
+            @fragment
+            fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+                let uv = (pos.xy + map.offset_size.xy) / map.offset_size.zw;
+                return vec4<f32>(textureSampleLevel(tex, samp, uv, 0.0).rgb, 1.0);
+            }
+            """
+        )
+        self._backdrop_layout = self.device.create_bind_group_layout(
+            entries=[
+                {
+                    "binding": 0,
+                    "visibility": wgpu.ShaderStage.FRAGMENT,
+                    "texture": {"sample_type": wgpu.TextureSampleType.float, "view_dimension": wgpu.TextureViewDimension.d2},
+                },
+                {"binding": 1, "visibility": wgpu.ShaderStage.FRAGMENT, "sampler": {"type": wgpu.SamplerBindingType.filtering}},
+                {
+                    "binding": 2,
+                    "visibility": wgpu.ShaderStage.FRAGMENT,
+                    "buffer": {"type": wgpu.BufferBindingType.uniform, "min_binding_size": 16},
+                },
+            ]
+        )
+        self._backdrop_pipeline = self.device.create_render_pipeline(
+            layout=self.device.create_pipeline_layout(bind_group_layouts=[self._backdrop_layout]),
+            vertex={"module": shader, "entry_point": "vs_main"},
+            primitive={"topology": wgpu.PrimitiveTopology.triangle_strip, "strip_index_format": wgpu.IndexFormat.uint32},
+            fragment={"module": shader, "entry_point": "fs_main", "targets": [{"format": format}]},
+        )
+        self._backdrop_uniform = self.device.create_buffer(size=16, usage=wgpu.BufferUsage.UNIFORM | wgpu.BufferUsage.COPY_DST)
+        self._backdrop_sampler = self.device.create_sampler(
+            mag_filter=wgpu.FilterMode.linear,
+            min_filter=wgpu.FilterMode.linear,
+            address_mode_u=wgpu.AddressMode.clamp_to_edge,
+            address_mode_v=wgpu.AddressMode.clamp_to_edge,
+        )
+
+    def _draw_backdrop(self, pass_enc: Any) -> None:
+        if not (self._backdrop_on and self._backdrop_view is not None and self._backdrop_pipeline is not None):
+            return
+        window = self.window()
+        dpr = self.devicePixelRatioF()
+        top_left = self.mapTo(window, QPoint(0, 0))
+        self.device.queue.write_buffer(
+            self._backdrop_uniform,
+            0,
+            struct.pack("ffff", top_left.x() * dpr, top_left.y() * dpr, max(1.0, window.width() * dpr), max(1.0, window.height() * dpr)),
+        )
+        bind_group = self.device.create_bind_group(
+            layout=self._backdrop_layout,
+            entries=[
+                {"binding": 0, "resource": self._backdrop_view},
+                {"binding": 1, "resource": self._backdrop_sampler},
+                {"binding": 2, "resource": {"buffer": self._backdrop_uniform, "offset": 0, "size": 16}},
+            ],
+        )
+        pass_enc.set_pipeline(self._backdrop_pipeline)
+        pass_enc.set_bind_group(0, bind_group)
+        pass_enc.draw(4, 1, 0, 0)
 
     def clear(self) -> None:
         self.current_texture_view = None
@@ -463,6 +574,7 @@ class GPUCanvasWidget(QWidget):
                 }
             ]
         )
+        self._draw_backdrop(pass_enc)
 
         if self.current_texture_view:
             ww, wh = float(current_tex.width), float(current_tex.height)
@@ -470,7 +582,12 @@ class GPUCanvasWidget(QWidget):
 
             dpr = self.devicePixelRatioF()
             margin_px = 2.0 * self.fit_margin * dpr
-            r = min(max(1.0, ww - margin_px) / iw, max(1.0, wh - margin_px) / ih)
+            left, top, right, bottom = (v * dpr for v in self.view_insets)
+            aw, ah = ww - left - right, wh - top - bottom
+            r = min(max(1.0, aw - margin_px) / iw, max(1.0, ah - margin_px) / ih)
+            # The viewport center's offset from the widget center, in the pan's units.
+            shift_x = (left - right) / (2.0 * ww)
+            shift_y = (top - bottom) / (2.0 * wh)
             nw, nh = iw * r, ih * r
 
             nx = (ww - nw) / 2.0
@@ -486,8 +603,8 @@ class GPUCanvasWidget(QWidget):
                     (nw / ww) * 2.0,
                     (nh / wh) * 2.0,
                     self.zoom,
-                    self.pan_x,
-                    self.pan_y,
+                    self.pan_x + shift_x,
+                    self.pan_y + shift_y,
                     float(self._lut_n),
                     # Screen pixels per image pixel: r fits the image, zoom scales it.
                     r * self.zoom,

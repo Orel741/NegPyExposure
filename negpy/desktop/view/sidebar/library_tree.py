@@ -356,24 +356,36 @@ class LibraryTree(QWidget):
         # An empty library is told what a roll is, with the import it needs in reach.
         self.empty_label = QWidget()
         empty_col = QVBoxLayout(self.empty_label)
-        empty_col.setContentsMargins(THEME.space_2xl, THEME.space_2xl * 2, THEME.space_2xl, THEME.space_2xl * 2)
+        empty_col.setContentsMargins(0, THEME.space_2xl * 2, 0, THEME.space_2xl * 2)
         empty_col.setSpacing(THEME.space_lg)
         icon = QLabel()
         icon.setPixmap(qta.icon("mdi6.bookshelf", color=THEME.text_muted).pixmap(34, 34))
         title = QLabel(tr("No rolls yet"))
-        title.setStyleSheet(f"color: {THEME.text_primary}; font-size: {THEME.font_size_header}px; font-weight: {THEME.weight_semibold};")
+        title.setStyleSheet(f"color: {THEME.text_primary}; font-size: {THEME.font_size_base}px; font-weight: {THEME.weight_medium};")
         hint = hint_label(tr("A folder roll holds a folder of scans, and a virtual roll holds frames you saved."))
         hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        hint.setWordWrap(True)
+        self._empty_hint = hint
         first = labeled_action(
             "mdi6.folder-plus-outline", tr("Import Folder as a Roll…"), tr("Make one folder of scans a roll and open it"), primary=True
         )
         first.clicked.connect(self.prompt_import_folder)
         many = labeled_action("", tr("Import Subfolders as Rolls…"), tr("Make each folder of scans under a parent a roll of its own"))
         many.clicked.connect(self.prompt_import_subfolders)
-        for widget in (icon, title, hint, first, many):
+        for widget in (icon, title):
             empty_col.addWidget(widget, 0, Qt.AlignmentFlag.AlignHCenter)
+        # Full width: a centered wrapping label or button gets its one-line width and clips.
+        for widget in (hint, first, many):
+            empty_col.addWidget(widget)
         layout.addWidget(self.empty_label)
         layout.addStretch(0)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        # The parent layout sizes a wrapped label by its one-line hint; hold it at its wrapped height.
+        hint = self._empty_hint
+        m = self.layout().contentsMargins()
+        hint.setMinimumHeight(hint.heightForWidth(max(1, self.width() - m.left() - m.right())))
 
     def prompt_import_folder(self) -> bool:
         """Import Folder as a Roll: recognize one folder and open it.

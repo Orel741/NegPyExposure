@@ -4,8 +4,8 @@ from typing import Optional
 
 import numpy as np
 from PIL import Image
-from PyQt6.QtCore import QByteArray, Qt, QEvent, QTimer, pyqtSignal
-from PyQt6.QtGui import QColor, QIcon, QImage, QPainter, QPixmap, QRadialGradient
+from PyQt6.QtCore import QByteArray, QMarginsF, QPoint, QRectF, Qt, QEvent, QTimer, pyqtSignal
+from PyQt6.QtGui import QIcon, QPainter, QPixmap
 from PyQt6.QtWidgets import (
     QApplication,
     QHBoxLayout,
@@ -37,11 +37,12 @@ from negpy.desktop.view.sidebar.pick_better_window import PickBetterWindow
 from negpy.desktop.view.sidebar.right_panel import RightPanel
 from negpy.desktop.view.sidebar.files import FileBrowser
 from negpy.desktop.view.update_notice import UpdateNotice
+from negpy.desktop.view.styles.backdrop import backdrop_image, paint_backdrop
 from negpy.desktop.view.styles.templates import BOTTOM_BAR_HEIGHT, glass_card, hint_label, labeled_action
 from negpy.desktop.view.styles.theme import THEME
 from negpy.desktop.view.widgets.collapsible import fit_pane
 from negpy.desktop.view.widgets.command_palette import CommandPalette
-from negpy.desktop.view.widgets.loading_overlay import LoadingOverlay
+from negpy.desktop.view.widgets.loading_overlay import LoadingOverlay, open_area
 from negpy.desktop.view.widgets.pinnable_dock import PinnableDockWidget
 from negpy.domain.models import AspectRatio
 from negpy.infrastructure.gpu.resources import GPUTexture
@@ -142,13 +143,13 @@ class _EmptyStateOverlay(QWidget):
 
     def eventFilter(self, obj, event) -> bool:
         if obj is self.parent() and event.type() == QEvent.Type.Resize:
-            self.setGeometry(self.parent().rect())
+            self.setGeometry(open_area(self.parent()))
         return False
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         if self.parent():
-            self.setGeometry(self.parent().rect())
+            self.setGeometry(open_area(self.parent()))
 
 
 # (canvas, Film Strip) heights until the splitter is first dragged; Qt scales them to the window.
@@ -319,8 +320,15 @@ class MainWindow(QMainWindow):
                 ),
             )
 
+        # The canvas lies under the whole window, so a zoomed photo runs on under the panels;
+        # the slot marks the part that no panel covers, where the frame fits.
+        self.canvas_slot = QWidget()
+        self.canvas_slot.installEventFilter(self)
+        self.canvas.setParent(self)
+        self.canvas.lower()
         self.central_stack = QStackedWidget()
-        self.central_stack.addWidget(self.canvas)
+        self.central_stack.addWidget(self.canvas_slot)
+        self.central_stack.currentChanged.connect(lambda _index: self._sync_canvas_viewport())
         self.reference_pane = ReferencePane(self.canvas.background_color)
         self.reference_pane.closed.connect(self.close_reference)
         self.reference_pane.hide()
@@ -339,7 +347,7 @@ class MainWindow(QMainWindow):
         # with the side columns' bottom bars. The splitter sets the strip's height, the toolbar's chevron collapses it.
         self.file_browser = FileBrowser(self.controller)
         self.toolbar.set_roll_row(self.file_browser.roll_row)
-        self.canvas_card = glass_card(self.central_splitter, self.toolbar, stretch=0, margins=THEME.space_lg, spacing=0)
+        self.canvas_card = glass_card(self.central_splitter, self.toolbar, stretch=0, margins=0, spacing=0)
         self.canvas_card.setProperty("canvas", True)
         self.strip_pane = glass_card(self.file_browser, stretch=0, margins=THEME.space_md, spacing=0)
         self.strip_splitter = QSplitter(Qt.Orientation.Vertical)
@@ -693,6 +701,8 @@ class MainWindow(QMainWindow):
         self.toolbar.btn_toggle_right.clicked.connect(self.toggle_controls_dock)
         self.controller.image_updated.connect(self._on_image_updated)
         self.controller.image_updated.connect(self._refresh_bleed)
+        self.controller.session.asset_model.dataChanged.connect(self._refresh_bleed)
+        self.controller.session.state_changed.connect(self._refresh_bleed)
         self.controller.preview_loaded.connect(self._refresh_image_info)
         self.controller.loading_started.connect(self._on_loading_started)
         self.controller.gpu_textures_released.connect(self.canvas.release_gpu_texture)
@@ -1016,7 +1026,7 @@ class MainWindow(QMainWindow):
             box.open()
 
     def _refresh_bleed(self) -> None:
-        """Keep a tiny copy of the open frame's thumbnail: drawn up to the window size, it is the blurred photo behind the panels."""
+        """Rebuild the backdrop from the open frame's thumbnail: the window paints it behind the panels, the canvas around the photo."""
         from negpy.services.assets.thumbnails import asset_thumbnail_key
 
         files, idx = self.state.uploaded_files, self.state.selected_file_idx
@@ -1028,40 +1038,46 @@ class MainWindow(QMainWindow):
         if key == getattr(self, "_bleed_key", None):
             return
         self._bleed_key = key
-        self._bleed = (
-            None
-            if image is None
-            else image.scaled(16, 12, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
-        )
+        self._bleed = None if image is None else backdrop_image(image)
+        self.canvas.set_backdrop(self._bleed)
         self.update()
 
     def paintEvent(self, event) -> None:
         painter = QPainter(self)
-        rect = self.rect()
-        painter.fillRect(rect, QColor(THEME.bg_dark))
-        bleed: QImage | None = getattr(self, "_bleed", None)
-        if bleed is not None:
-            painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
-            painter.drawImage(rect, bleed)
-            painter.fillRect(rect, QColor(THEME.bleed_veil))
-        w, h = rect.width(), rect.height()
-        for color, x, y, radius in (
-            (THEME.glow_warm, 0.0, 0.0, 0.55),
-            (THEME.glow_violet, 1.0, 0.0, 0.6),
-            (THEME.glow_blue, 0.55, 1.15, 0.75),
-        ):
-            gradient = QRadialGradient(x * w, y * h, radius * max(w, h))
-            gradient.setColorAt(0.0, QColor(color))
-            gradient.setColorAt(1.0, QColor(0, 0, 0, 0))
-            painter.fillRect(rect, gradient)
+        paint_backdrop(painter, getattr(self, "_bleed", None), QRectF(self.rect()))
         painter.end()
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
-        if hasattr(self, "empty_state"):
-            self.empty_state.setGeometry(self.canvas.rect())
-        if hasattr(self, "loading_overlay"):
-            self.loading_overlay.setGeometry(self.canvas.rect())
+        if hasattr(self, "canvas_slot"):
+            self._sync_canvas_viewport()
+
+    def eventFilter(self, obj, event) -> bool:
+        if obj is getattr(self, "canvas_slot", None) and event.type() in (QEvent.Type.Resize, QEvent.Type.Move, QEvent.Type.Show):
+            QTimer.singleShot(0, self._sync_canvas_viewport)
+        return super().eventFilter(obj, event)
+
+    def _sync_canvas_viewport(self) -> None:
+        """Spread the canvas over the window and fit the frame in the slot that the panels leave open."""
+        slot = self.canvas_slot
+        shown = self.central_stack.currentWidget() is slot and slot.isVisible()
+        self.canvas.setVisible(shown)
+        if not shown:
+            return
+        self.canvas.setGeometry(self.rect())
+        self.canvas.lower()
+        top_left = slot.mapTo(self, QPoint(0, 0))
+        self.canvas.set_view_insets(
+            QMarginsF(
+                top_left.x(),
+                top_left.y(),
+                self.width() - top_left.x() - slot.width(),
+                self.height() - top_left.y() - slot.height(),
+            )
+        )
+        area = open_area(self.canvas)
+        self.empty_state.setGeometry(area)
+        self.loading_overlay.setGeometry(area)
 
     def _on_zone_armed(self, zone) -> None:
         """Name the armed zone on the canvas: the strip highlight is in the sidebar,

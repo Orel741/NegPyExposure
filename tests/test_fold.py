@@ -119,7 +119,7 @@ def test_a_group_fold_header_folds_its_items():
     section = make_section(repo, "Lab", "lab", body, "fa5s.flask", default_expanded=True)
     section.show()
 
-    assert fold.button.text() == "EFFECTS" and not glow.isVisible()
+    assert fold.button.text() == "Effects" and not glow.isVisible()
     fold.button.click()
     assert glow.isVisible() and store["fold_lab_effects"] is True
     assert "Glow" in fold.button.toolTip()
