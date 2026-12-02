@@ -696,7 +696,6 @@
   "DESTINATION": "ĐÍCH",
   "DETAILS": "CHI TIẾT",
   "DPI": "DPI",
-  "Dark Gray": "Xám đậm",
   "Darkens (positive) or lightens (negative) the area in the mask, in stops.": "Làm tối (dương) hoặc làm sáng (âm) vùng trong mặt nạ, tính bằng stop.",
   "Darkens (positive) or lightens (negative) the edges of the print. 0 is off.": "Làm tối (dương) hoặc làm sáng (âm) các cạnh của bản in. 0 là tắt.",
   "Darks": "Tông tối",

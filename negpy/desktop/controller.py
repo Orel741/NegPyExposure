@@ -997,11 +997,11 @@ class AppController(QObject):
         self.canvas.cursor_position_changed.connect(self.on_cursor_moved)
         self.canvas.cursor_left_canvas.connect(self.on_cursor_left)
 
-        from negpy.desktop.view.canvas.toolbar import CANVAS_COLORS
+        from negpy.desktop.view.canvas.toolbar import CANVAS_COLORS, PHOTO_BACKDROP_INDEX
 
         idx = self.state.canvas_bg_index
         _, (r, g, b), _ = CANVAS_COLORS[idx]
-        self.canvas.set_background_color(r, g, b)
+        self.canvas.set_background_color(r, g, b, backdrop=idx == PHOTO_BACKDROP_INDEX)
 
     def on_cursor_moved(self, nx: float, ny: float) -> None:
         self._pending_cursor_nx = nx

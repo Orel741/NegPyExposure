@@ -993,7 +993,7 @@ class TestToolsMenu(unittest.TestCase):
 
         tb = _make_toolbar()
         headers = [a.defaultWidget().text() for a in tb.btn_tools.choice_menu.actions() if isinstance(a, QWidgetAction)]
-        self.assertEqual(headers, ["ANALYSIS", "CROP", "STRAIGHTEN", "METERING", "FILTRATION", "DODGE & BURN", "RETOUCH", "LIGHT LEAK"])
+        self.assertEqual(headers, ["Analysis", "Crop", "Straighten", "Metering", "Filtration", "Dodge & Burn", "Retouch", "Light Leak"])
 
     def test_tools_can_go_on_the_row_and_collapses(self):
         from negpy.desktop.view.canvas.toolbar import _COLLAPSE_ORDER

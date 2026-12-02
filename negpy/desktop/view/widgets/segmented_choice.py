@@ -171,8 +171,8 @@ class SegmentedChoice(QWidget):
         self._index = 0
         self._hover = -1
         self._chip_x = 0.0
-        # set_tab_look: the right panel's tab strip look, a gray chip on a borderless well.
-        self._tab_look = False
+        # Every segmented control takes the tab strip look of the style sheet: a gray chip on a borderless well.
+        self._tab_look = True
         self._slide = QVariantAnimation(self)
         self._slide.setDuration(self._SLIDE_MS)
         self._slide.valueChanged.connect(self._on_slide)
@@ -255,7 +255,9 @@ class SegmentedChoice(QWidget):
         return QSize(sum(self._natural(i, True) for i in range(len(self._choices))), default_button_height())
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802
-        return QSize(sum(self._natural(i, False) for i in range(len(self._choices))), default_button_height())
+        # Narrow, a label keeps a small inset instead of the full one, so a row fits the panel.
+        squeeze = 2 * (THEME.space_lg - THEME.space_sm) * (len(self._choices) - len(self._icon_only))
+        return QSize(sum(self._natural(i, False) for i in range(len(self._choices))) - squeeze, default_button_height())
 
     def _show_icons(self) -> bool:
         return self.width() >= self.sizeHint().width()
@@ -270,7 +272,8 @@ class SegmentedChoice(QWidget):
         if labeled and max(natural[i] for i in labeled) * len(labeled) <= room:
             widths = [natural[i] if i in self._icon_only else room / len(labeled) for i in range(len(natural))]
         else:
-            share = max(0.0, room - sum(natural[i] for i in labeled)) / max(1, len(labeled))
+            # Negative below the natural width: each labeled segment gives up part of its inset.
+            share = (room - sum(natural[i] for i in labeled)) / max(1, len(labeled))
             widths = [natural[i] + (0 if i in self._icon_only else share) for i in range(len(natural))]
         x, out = 0.0, []
         for w in widths:

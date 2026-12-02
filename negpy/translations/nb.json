@@ -696,7 +696,6 @@
   "DESTINATION": "MÅL",
   "DETAILS": "DETALJER",
   "DPI": "DPI",
-  "Dark Gray": "Mørkegrå",
   "Darkens (positive) or lightens (negative) the area in the mask, in stops.": "Gjør området i masken mørkere (positiv) eller lysere (negativ), i blendertrinn.",
   "Darkens (positive) or lightens (negative) the edges of the print. 0 is off.": "Gjør kantene av kopien mørkere (positiv) eller lysere (negativ). 0 er av.",
   "Darks": "Mørke toner",

@@ -5,7 +5,7 @@ import sys
 import numpy as np
 from PyQt6.QtWidgets import QStackedLayout, QMenu, QWidget, QPinchGesture, QGestureEvent
 from PyQt6.QtGui import QCursor, QImage, QMouseEvent, QNativeGestureEvent, QPainter, QColor, QWheelEvent
-from PyQt6.QtCore import QEvent, QRectF, QSize, pyqtSignal, Qt, QPointF
+from PyQt6.QtCore import QEvent, QPoint, QRectF, QSize, pyqtSignal, Qt, QPointF
 from negpy.desktop.session import ToolMode, AppState
 from negpy.desktop.view.canvas.gpu_widget import GPUCanvasWidget
 from negpy.desktop.view.canvas.hud import CanvasHud
@@ -18,6 +18,7 @@ from negpy.infrastructure.gpu.resources import GPUTexture
 from negpy.desktop.view.frame_merge_action import ACTION_IDS, LABELS, SCOPE_FRAME, merge_to_tiff, mergeable_in
 from negpy.desktop.view.sidecar_action import LABEL as SIDECAR_LABEL, load_edit_from_sidecar
 from negpy.desktop.view.shortcut_registry import label_with_shortcut
+from negpy.desktop.view.styles.backdrop import paint_backdrop
 from negpy.desktop.view.styles.theme import THEME
 from negpy.kernel.system.config import APP_CONFIG
 from negpy.kernel.system.logging import get_logger
@@ -410,18 +411,31 @@ class ImageCanvas(QWidget):
     def background_color(self) -> QColor:
         return self._bg_color
 
-    def set_background_color(self, r: float, g: float, b: float) -> None:
-        """Update canvas background color (0–1 linear values)."""
+    def set_background_color(self, r: float, g: float, b: float, backdrop: bool = False) -> None:
+        """Update canvas background color (0–1 linear values); *backdrop* draws the window backdrop around the photo instead."""
         hex_color = "#{:02x}{:02x}{:02x}".format(int(r * 255), int(g * 255), int(b * 255))
         self._bg_color = QColor(hex_color)
-        self.gpu_widget.set_background_color(r, g, b)
+        self._backdrop_on = backdrop
+        self.gpu_widget.set_background_color(r, g, b, backdrop)
+        self.update()
+
+    def set_backdrop(self, image: Optional[QImage]) -> None:
+        self._backdrop = image
+        self.gpu_widget.set_backdrop(image)
         self.update()
 
     def paintEvent(self, event) -> None:
         """Draw background only if GPU is not active to prevent covering it."""
         if not self.gpu_widget.isVisible():
             painter = QPainter(self)
-            painter.fillRect(event.rect(), self._bg_color)
+            if getattr(self, "_backdrop_on", False):
+                window = self.window()
+                top_left = self.mapTo(window, QPoint(0, 0))
+                paint_backdrop(
+                    painter, getattr(self, "_backdrop", None), QRectF(-top_left.x(), -top_left.y(), window.width(), window.height())
+                )
+            else:
+                painter.fillRect(event.rect(), self._bg_color)
 
     def clear(self) -> None:
         """Total viewport reset."""

@@ -696,7 +696,6 @@
   "DESTINATION": "ZIEL",
   "DETAILS": "DETAILS",
   "DPI": "DPI",
-  "Dark Gray": "Dunkelgrau",
   "Darkens (positive) or lightens (negative) the area in the mask, in stops.": "Dunkelt den Bereich in der Maske ab (positiv) oder hellt ihn auf (negativ), in Blenden.",
   "Darkens (positive) or lightens (negative) the edges of the print. 0 is off.": "Dunkelt die Ränder des Abzugs ab (positiv) oder hellt sie auf (negativ). 0 ist aus.",
   "Darks": "Tiefen",

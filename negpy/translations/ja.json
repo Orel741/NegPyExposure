@@ -696,7 +696,6 @@
   "DESTINATION": "書き出し先",
   "DETAILS": "詳細",
   "DPI": "DPI",
-  "Dark Gray": "ダークグレー",
   "Darkens (positive) or lightens (negative) the area in the mask, in stops.": "マスク内の範囲を暗く（正）または明るく（負）します。単位は段です。",
   "Darkens (positive) or lightens (negative) the edges of the print. 0 is off.": "プリントの周辺を暗く（正）または明るく（負）します。0 でオフです。",
   "Darks": "ダーク",

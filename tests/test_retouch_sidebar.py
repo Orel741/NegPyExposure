@@ -87,7 +87,7 @@ def test_manual_heal_count_label(qapp):
         retouch=RetouchConfig(manual_heal_strokes=[([[0.5, 0.5]], 5.0, 0.0, 0.0)]),
     )
     sb.sync_ui()
-    assert sb.heals_subheader.text() == "MANUAL HEAL · 1"
+    assert sb.heals_subheader.text() == "Manual Heal · 1"
 
 
 def test_brush_size_shows_while_optical_removal_is_on(qapp):

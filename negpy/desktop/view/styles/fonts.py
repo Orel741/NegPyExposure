@@ -10,12 +10,12 @@ from functools import lru_cache
 
 from PyQt6.QtGui import QFontDatabase
 
-UI_STACK = ("Inter", "Segoe UI", "Roboto", "Arial")
+UI_STACK = ("Open Sans", "Segoe UI", "Roboto", "Arial")
 MONO_STACK = ("Consolas", "SF Mono", "Menlo", "DejaVu Sans Mono", "Courier New")
 
 
 def register_bundled_fonts() -> None:
-    """Add the shipped Inter faces, so the UI font is the same on every OS. Call before the stylesheet loads."""
+    """Add the shipped Open Sans faces, so the UI font is the same on every OS. Call before the stylesheet loads."""
     import glob
     import os
 

@@ -34,9 +34,9 @@ class ThemeConfig:
     bg_menu_selected: str = "#2A3142"
     # A checked toggle and a segmented control's current choice; also the Scan button's tint
     # while it cannot start or while it reads Stop.
-    bg_checked: str = "#4F3122"
-    bg_checked_hover: str = "#613922"
-    border_checked: str = "#B35A1C"
+    bg_checked: str = "#132C44"
+    bg_checked_hover: str = "#143856"
+    border_checked: str = "#164F7A"
     # The raised chip of the right panel's tab strip, a neutral step over its track.
     bg_segment: str = "#2A2F3C"
     # The main window's floating cards (styles/templates.glass_card) and their thin edge.
@@ -44,15 +44,15 @@ class ThemeConfig:
     glass_edge: str = "#14FFFFFF"
     # A button resting on a card: a faint white lift over the glass.
     surface_button: str = "#0AFFFFFF"
-    border_checked_hover: str = "#F07B24"
+    border_checked_hover: str = "#1EA7FF"
     # The primary action: the strongest button on a panel.
-    bg_primary: str = "#F07B24"
-    bg_primary_hover: str = "#FF9442"
-    # Sync on the right bar: an orange tint over glass (#AARRGGBB).
-    bar_accent_bg: str = "#33F07B24"
+    bg_primary: str = "#1EA7FF"
+    bg_primary_hover: str = "#4DB8FF"
+    # Sync on the right bar: an accent tint over glass (#AARRGGBB).
+    bar_accent_bg: str = "#291EA7FF"
     # The open roll's row in the Library (#AARRGGBB).
     surface_button_open: str = "#14FFFFFF"
-    bar_accent_edge: str = "#66F07B24"
+    bar_accent_edge: str = "#661EA7FF"
     # The canvas pill (#AARRGGBB): a gray glass over the photo, and the thin divider between its groups.
     bar_pill_bg: str = "#B81C1D20"
     bar_divider: str = "#1AFFFFFF"
@@ -62,10 +62,10 @@ class ThemeConfig:
     # An edited card's frame-scope stripe and lit Frame icon; a roll-scope card takes border_checked_hover.
     border_scope_frame: str = "#5D4B24"
     # The dot on an edited control. A warning takes a sign in warn_amber, never a dot.
-    mark_edited: str = "#F5A962"
-    # The canvas strip's job bar: the one warm red bright enough to read as progress.
-    progress_fill: str = "#E8690F"
-    bg_accent_muted: str = "#2A2020"
+    mark_edited: str = "#8FD1FF"
+    # The low end of the primary gradient and the canvas strip's job bar.
+    progress_fill: str = "#1491E6"
+    bg_accent_muted: str = "#16202C"
     border_input: str = "#1D2230"
     border_primary: str = "#262B38"
     border_color: str = "#2D3342"
@@ -76,7 +76,7 @@ class ThemeConfig:
     slider_disabled: str = "#5A5D66"
     # The slider: a thin translucent track, an accent fill from the anchor, a white knob on a soft shadow.
     slider_track: str = "#1FFFFFFF"
-    slider_fill: str = "#F07B24"
+    slider_fill: str = "#1EA7FF"
     slider_knob: str = "#FFFFFF"
     slider_shadow: str = "#66000000"
     # Temperature and Tint tracks: cool to warm, green to magenta.
@@ -88,7 +88,7 @@ class ThemeConfig:
     tint_magenta: str = "#C25AB8"
     text_on_accent: str = "#FFFFFF"
     # The label and icon on the orange primary fill, where white reads too faint.
-    text_on_primary: str = "#1C0D02"
+    text_on_primary: str = "#04121F"
     text_primary: str = "#F4F4F4"
     text_secondary: str = "#CACACA"
     # hint = readable secondary copy (5.1:1 on bg_panel); muted = disabled widgets only, and
@@ -124,7 +124,7 @@ class ThemeConfig:
     # Surface overlay tokens (rgba). Integer alpha where a widget sheet reads it.
     surface_scrim: str = "rgba(5, 5, 5, 115)"
     surface_pill: str = "rgba(0, 0, 0, 140)"
-    surface_reveal_flash: str = "rgba(240, 123, 36, 0.30)"  # border_checked_hover, faint
+    surface_reveal_flash: str = "rgba(30, 167, 255, 0.30)"  # border_checked_hover, faint
     surface_hover_faint: str = "#0CFFFFFF"  # #AARRGGBB: QColor reads it, not rgba()
     surface_overlay: str = "rgba(17,21,33,0.88)"
     # A card header over its chart: light enough for the chart to read through.
@@ -167,14 +167,10 @@ class ThemeConfig:
     canvas_bg_light_grey: str = "#AAAAAA"
     canvas_bg_white: str = "#E8E8E8"
 
-    # The secondary accent: the info chip and the window's blue glow.
+    # The accent as a named hue: the info chip and the Hot Folder card.
     accent_blue: str = "#1EA7FF"
-    # The window's ambient glows behind the glass panels (MainWindow.paintEvent).
-    glow_warm: str = "#33F07B24"
-    glow_violet: str = "#337C52E6"
-    glow_blue: str = "#291E8CFF"
-    # The veil over the blurred photo behind the panels.
-    bleed_veil: str = "#B30A0D16"
+    # Text on a checked toggle and on Sync: a light tint of the accent.
+    text_checked: str = "#8FD1FF"
 
     # Status semantic
     status_success: str = "#3DDC84"
