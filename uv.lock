@@ -411,12 +411,12 @@ requires-dist = [
     { name = "imageio", specifier = "==2.37.3" },
     { name = "jinja2", specifier = "==3.1.6" },
     { name = "negpy-core", editable = "negpy_core" },
-    { name = "nkscan", marker = "extra == 'nkscan'", specifier = ">=0.18" },
+    { name = "nkscan", marker = "extra == 'nkscan'", specifier = ">=0.21" },
     { name = "numpy", specifier = "==2.4.4" },
     { name = "onnxruntime", specifier = "==1.23.2" },
     { name = "piexif", specifier = "==1.1.3" },
     { name = "pillow", specifier = "==12.2.0" },
-    { name = "pyopticfilm", marker = "extra == 'plustek'", specifier = ">=1.3.9" },
+    { name = "pyopticfilm", marker = "extra == 'plustek'", specifier = ">=1.3.11" },
     { name = "pyqt6", specifier = "==6.11.0" },
     { name = "pyqt6-charts", specifier = "==6.11.0" },
     { name = "pyserial", specifier = ">=3.5" },
@@ -438,9 +438,9 @@ dev = [
     { name = "ruff", specifier = "==0.14.10" },
     { name = "ty", specifier = ">=0.0.26" },
 ]
-nkscan = [{ name = "nkscan", specifier = ">=0.18" }]
+nkscan = [{ name = "nkscan", specifier = ">=0.21" }]
 pieusb = [{ name = "pieusb", specifier = ">=0.3.7" }]
-plustek = [{ name = "pyopticfilm", specifier = ">=1.3.9" }]
+plustek = [{ name = "pyopticfilm", specifier = ">=1.3.11" }]
 sane = [{ name = "python-sane", specifier = ">=2.9" }]
 
 [[package]]
@@ -456,14 +456,14 @@ requires-dist = [{ name = "numpy" }]
 
 [[package]]
 name = "nkscan"
-version = "0.18.0"
+version = "0.21.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/2e/cd/c13d8aa91746adb042c474521370e3d2fb42d5ae459777212c46c2539c90/nkscan-0.18.0.tar.gz", hash = "sha256:414b1523be3de10af9f8284e155a2d53b5c6f55e5c0453535dc85c066e6d84ee", size = 2867875, upload-time = "2026-11-03T20:17:13.709Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/1c/fc/b2f128ddbbdbe997b682e1de9ba29163064b9a4333159479753a08c493bc/nkscan-0.21.0.tar.gz", hash = "sha256:346e4e6200b27e239b915e2230c2d0fc2ada231c6870c900ec3e7c00b58849ef", size = 2881052, upload-time = "2026-11-26T00:08:36.673Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/65/18/ec35316b4c47e8170500e5e3c74e48a2a97ae4da72daae83dcda02232304/nkscan-0.18.0-cp313-abi3-macosx_10_12_x86_64.whl", hash = "sha256:f78d8e23f5c808c84ed67de0e56a70753c59743a7f881e2551e3dfc8adf04bd2", size = 3891175, upload-time = "2026-11-03T20:17:04.872Z" },
-    { url = "https://files.pythonhosted.org/packages/52/ca/487bd6a224489290448ef6097a1b4db566da1db664aeac9632d8cfd44225/nkscan-0.18.0-cp313-abi3-macosx_11_0_arm64.whl", hash = "sha256:f6314aa562d6c3d98fb6e392b868f8a21dc5f5fe6b4750f2a64bf652972c4338", size = 3885373, upload-time = "2026-11-03T20:17:06.98Z" },
-    { url = "https://files.pythonhosted.org/packages/c7/aa/0e20f568154eb924eeed2aa58af765984203ade4e4f473b609518f593690/nkscan-0.18.0-cp313-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:d4fdc756d33956a594aeee0a088c44d0ba757b538fb6810986a039993c22c67b", size = 4028963, upload-time = "2026-11-03T20:17:08.91Z" },
-    { url = "https://files.pythonhosted.org/packages/07/dc/c777ed987bd205fb7df0ca6f0ff1b16a6ec649eb30781c5449c2c8ae5b20/nkscan-0.18.0-cp313-abi3-win_amd64.whl", hash = "sha256:d8343d6b293de257a83a4da07c091a2bedf414782360fe6a13a5fad5abe6e3b8", size = 3744576, upload-time = "2026-11-03T20:17:11.508Z" },
+    { url = "https://files.pythonhosted.org/packages/01/5a/f69176f27765e9a889fcba872b773c1ac92bb2ded3e9d5b671aa34e2c99e/nkscan-0.21.0-cp313-abi3-macosx_10_12_x86_64.whl", hash = "sha256:b943063f677dfb8202a93e0c66fc9698b5f36a4f5a71ec1b93a54ebf2e342771", size = 3995186, upload-time = "2026-11-26T00:08:29.765Z" },
+    { url = "https://files.pythonhosted.org/packages/e9/5e/fbc32aff767ca42fabd63dd08f94a4f00df479da64f336d10969393e8257/nkscan-0.21.0-cp313-abi3-macosx_11_0_arm64.whl", hash = "sha256:465b0163aa5cb22b5d0d53fe9467f679fdce8cfe4238f411058fe77f80c15171", size = 3906234, upload-time = "2026-11-26T00:08:31.515Z" },
+    { url = "https://files.pythonhosted.org/packages/84/84/376c5467991b9c49d8d8748a69bbd335d02386742eb6b818ec50446c0f75/nkscan-0.21.0-cp313-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:406034b271156a600607c406789c324d9d2d09f9396be55cb214a3181a9d558b", size = 4140033, upload-time = "2026-11-26T00:08:33.131Z" },
+    { url = "https://files.pythonhosted.org/packages/04/2c/61dec847bdefb4bb435fbb743cd69888418f2ceb562cead0b7b1e630008e/nkscan-0.21.0-cp313-abi3-win_amd64.whl", hash = "sha256:750cae14a78758d7c2f0242192dab87bd35b0b0cfa15cf4267cbde651e897281", size = 3853864, upload-time = "2026-11-26T00:08:34.966Z" },
 ]
 
 [[package]]
@@ -740,16 +740,16 @@ wheels = [
 
 [[package]]
 name = "pyopticfilm"
-version = "1.3.9"
+version = "1.3.11"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "libusb-package", marker = "sys_platform == 'win32'" },
     { name = "numpy" },
     { name = "pyusb" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a4/11/37dde2e3f74794ebc25afab31ee13b2a048220112c48bb136e07d00af4b7/pyopticfilm-1.3.9.tar.gz", hash = "sha256:ec3e5c72028999949e6eb897daf1849d68dc8f431a86d503315be1165e6861b8", size = 435998, upload-time = "2026-11-03T19:38:21.972Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d8/9d/7bf8b60ab408b82a8b48cb2be5538519558ce77199136bcad444d81f50db/pyopticfilm-1.3.11.tar.gz", hash = "sha256:2241fe7d0b2edce1e40528aef7f62e191cfa02b713053db43273d67bb1c8a8fe", size = 483557, upload-time = "2026-11-24T20:14:34.389Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/30/e6/472606efef6742d8a36043a4b450692df8e2ec62c4c7c953e7387be16ce8/pyopticfilm-1.3.9-py3-none-any.whl", hash = "sha256:d464d3c29182472207dedf75bc679bd021d9d1f2ce7df5707071b7ae02f51f79", size = 480841, upload-time = "2026-11-03T19:38:20.283Z" },
+    { url = "https://files.pythonhosted.org/packages/c7/9a/eb8b9237b0cd173c89ca5ef2f2fb92e1b08338c9e4d40abbfebfd8ea6edb/pyopticfilm-1.3.11-py3-none-any.whl", hash = "sha256:816cf24ca2ba5549692348e2e32ee0689671f3699a92f523dc2235c6daa1be5b", size = 535404, upload-time = "2026-11-24T20:14:32.854Z" },
 ]
 
 [[package]]
